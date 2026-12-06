@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/select_all"
+        app:showAsAction="ifRoom"
+        android:visible="false"
+        android:title="@string/select_all"
+        android:icon="@drawable/icon_select_all"/>
+
+    <item
+        android:id="@+id/lock"
+        app:showAsAction="ifRoom"
+        android:visible="false"
+        android:title="@string/lock"
+        android:icon="@drawable/icon_lock"
+        app:iconTint="?attr/menuIconColor"/>
+
+    <item
+        android:id="@+id/remove"
+        app:showAsAction="ifRoom"
+        android:visible="false"
+        android:title="@string/remove"
+        android:icon="@drawable/icon_delete" />
+
+    <item
+        android:id="@+id/toggle_theme_mode"
+        app:showAsAction="ifRoom"
+        android:title="@string/toggle_theme_mode"
+        android:icon="@drawable/icon_night"
+        app:iconTint="?attr/menuIconColor"/>
+
+    <item
+        android:id="@+id/appearance"
+        app:showAsAction="ifRoom"
+        android:title="@string/appearance_customize"
+        android:icon="@drawable/icon_palette"
+        app:iconTint="?attr/menuIconColor"/>
+
+    <item
+        android:id="@+id/settings"
+        app:showAsAction="ifRoom"
+        android:title="@string/settings"
+        android:icon="@drawable/icon_settings"
+        app:iconTint="?attr/menuIconColor"/>
+
+    <item
+        android:id="@+id/delete_password_hash"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/remove_fingerprint"/>
+
+    <item
+        android:id="@+id/change_password"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/change_password"/>
+
+    <item
+        android:id="@+id/remove_default_open"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/remove_default_open"/>
+
+    <item
+        android:id="@+id/copy"
+        app:showAsAction="never"
+        android:visible="false"/>
+
+    <item
+        android:id="@+id/rename"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/rename"/>
+
+    <item
+        android:id="@+id/create_marker"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/create_volume_marker"/>
+
+</menu>

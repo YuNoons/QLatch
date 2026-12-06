@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Legacy colors kept for compatibility -->
+    <color name="backgroundColor">#0E1116</color>
+    <color name="black">#000000</color>
+    <color name="green">#10B981</color>
+    <color name="white">#FFFFFF</color>
+    <color name="red">#F43F5E</color>
+    <color name="blue">#38BDF8</color>
+    <color name="yellow">#F59E0B</color>
+    <color name="orange">#FF6D00</color>
+    <color name="purple">#8B5CF6</color>
+    <color name="pink">#FF76D8</color>
+    <color name="darkGrey">#161B23</color>
+    <color name="dialogBackground">#1C222D</color>
+    <color name="neutralIconTint">@color/white</color>
+    <color name="fullScreenBackgroundColor">@color/black</color>
+    <color name="textColorSecondary">#8B95A5</color>
+    <color name="itemSelected">#3338BDF8</color>
+    <color name="buttonForeground">#090D16</color>
+    <color name="playerDoubleTapTouch">#18FFFFFF</color>
+    <color name="playerDoubleTapBackground">#20EEEEEE</color>
+    <color name="exo_black_opacity_60" tools:override="true">#38000000</color>
+
+    <!-- Flagship Dark (Slate) palette from HTML prototypes -->
+    <color name="dark_bg">#0E1116</color>
+    <color name="dark_card">#161B23</color>
+    <color name="dark_elevated">#1C222D</color>
+    <color name="dark_input">#12161D</color>
+    <color name="dark_border">#18FFFFFF</color>
+    <color name="dark_text_primary">#F3F5F8</color>
+    <color name="dark_text_secondary">#8B95A5</color>
+
+    <!-- Flagship Light (Studio) palette from HTML prototypes -->
+    <color name="light_bg">#F6F7F9</color>
+    <color name="light_card">#FFFFFF</color>
+    <color name="light_elevated">#FFFFFF</color>
+    <color name="light_input">#ECEEF2</color>
+    <color name="light_border">#160F172A</color>
+    <color name="light_text_primary">#0F172A</color>
+    <color name="light_text_secondary">#64748B</color>
+
+    <!-- OLED / Terminal Void palette from HTML prototypes -->
+    <color name="oled_bg">#07090B</color>
+    <color name="oled_card">#0B0E11</color>
+    <color name="oled_elevated">#10151A</color>
+    <color name="oled_input">#0D1116</color>
+    <color name="oled_border">#1D252E</color>
+
+    <!-- Accent Palette -->
+    <color name="accent_sky">#38BDF8</color>
+    <color name="accent_indigo">#4F46E5</color>
+    <color name="accent_emerald">#10B981</color>
+    <color name="accent_phosphor">#00FF66</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="accent_rose">#F43F5E</color>
+    <color name="accent_violet">#8B5CF6</color>
+</resources>

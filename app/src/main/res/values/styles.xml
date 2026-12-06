@@ -1,0 +1,187 @@
+<resources>
+    <!-- Base Dark (Slate) Theme -->
+    <style name="BaseTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@drawable/window_background</item>
+        <item name="windowBackgroundColor">@color/dark_bg</item>
+        <item name="android:textColorHighlight">@color/text_color_highlight</item>
+        <item name="colorPrimary">@color/accent_sky</item>
+        <item name="colorOnPrimary">@color/buttonForeground</item>
+        <item name="colorButtonForeground">@color/buttonForeground</item>
+        <item name="menuIconColor">@color/dark_text_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_sky</item>
+        <item name="colorOnPrimaryContainer">@color/buttonForeground</item>
+        <item name="colorSecondary">@color/accent_sky</item>
+        <item name="colorSurface">@color/dark_card</item>
+        <item name="colorSurfaceContainer">@color/dark_card</item>
+        <item name="colorSurfaceContainerHigh">@color/dark_elevated</item>
+        <item name="android:textColorPrimary">@color/dark_text_primary</item>
+        <item name="textColorSecondary">@color/dark_text_secondary</item>
+        <item name="infoBarBackgroundColor">@color/dark_card</item>
+        <item name="cardSurfaceColor">@color/dark_card</item>
+        <item name="cardStrokeColor">@color/dark_border</item>
+        <item name="inputSurfaceColor">@color/dark_input</item>
+        <item name="dockSurfaceColor">@color/dark_elevated</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
+        <item name="preferenceTheme">@style/MultilinePreference</item>
+    </style>
+
+    <style name="DroidFsTheme.Dark" parent="BaseTheme" />
+
+    <!-- Flagship Light (Studio) Theme -->
+    <style name="DroidFsTheme.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/window_background</item>
+        <item name="windowBackgroundColor">@color/light_bg</item>
+        <item name="android:textColorHighlight">@color/text_color_highlight</item>
+        <item name="colorPrimary">@color/accent_indigo</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorButtonForeground">@color/white</item>
+        <item name="menuIconColor">@color/light_text_primary</item>
+        <item name="colorPrimaryContainer">@color/accent_indigo</item>
+        <item name="colorOnPrimaryContainer">@color/white</item>
+        <item name="colorSecondary">@color/accent_indigo</item>
+        <item name="colorSurface">@color/light_card</item>
+        <item name="colorSurfaceContainer">@color/light_card</item>
+        <item name="colorSurfaceContainerHigh">@color/light_elevated</item>
+        <item name="android:textColorPrimary">@color/light_text_primary</item>
+        <item name="textColorSecondary">@color/light_text_secondary</item>
+        <item name="infoBarBackgroundColor">@color/light_card</item>
+        <item name="cardSurfaceColor">@color/light_card</item>
+        <item name="cardStrokeColor">@color/light_border</item>
+        <item name="inputSurfaceColor">@color/light_input</item>
+        <item name="dockSurfaceColor">@color/light_elevated</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
+        <item name="preferenceTheme">@style/MultilinePreference</item>
+    </style>
+
+    <!-- OLED / Terminal Void Theme -->
+    <style name="DroidFsTheme.Oled" parent="BaseTheme">
+        <item name="windowBackgroundColor">@color/oled_bg</item>
+        <item name="colorSurface">@color/oled_card</item>
+        <item name="colorSurfaceContainer">@color/oled_card</item>
+        <item name="colorSurfaceContainerHigh">@color/oled_elevated</item>
+        <item name="infoBarBackgroundColor">@color/oled_card</item>
+        <item name="cardSurfaceColor">@color/oled_card</item>
+        <item name="cardStrokeColor">@color/oled_border</item>
+        <item name="inputSurfaceColor">@color/oled_input</item>
+        <item name="dockSurfaceColor">@color/oled_elevated</item>
+    </style>
+
+    <!-- Material You Dynamic Color Theme -->
+    <style name="DynamicColor" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+        <item name="android:windowBackground">@drawable/window_background</item>
+        <item name="windowBackgroundColor">?attr/colorSurface</item>
+        <item name="android:textColorHighlight">@color/text_color_highlight</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorButtonForeground">?attr/colorOnPrimary</item>
+        <item name="textColorSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="menuIconColor">?attr/colorOnSurfaceVariant</item>
+        <item name="infoBarBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="cardSurfaceColor">?attr/colorSurfaceContainer</item>
+        <item name="cardStrokeColor">?attr/colorOutlineVariant</item>
+        <item name="inputSurfaceColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="dockSurfaceColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
+        <item name="preferenceTheme">@style/MultilinePreference</item>
+    </style>
+
+    <!-- Dynamic Accent Overlays applied via Context.theme.applyStyle(..., true) -->
+    <style name="AccentOverlay.Sky" parent="">
+        <item name="colorPrimary">@color/accent_sky</item>
+        <item name="colorPrimaryContainer">@color/accent_sky</item>
+        <item name="colorSecondary">@color/accent_sky</item>
+        <item name="colorOnPrimary">@color/buttonForeground</item>
+        <item name="colorOnPrimaryContainer">@color/buttonForeground</item>
+        <item name="colorButtonForeground">@color/buttonForeground</item>
+    </style>
+
+    <style name="AccentOverlay.Indigo" parent="">
+        <item name="colorPrimary">@color/accent_indigo</item>
+        <item name="colorPrimaryContainer">@color/accent_indigo</item>
+        <item name="colorSecondary">@color/accent_indigo</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorOnPrimaryContainer">@color/white</item>
+        <item name="colorButtonForeground">@color/white</item>
+    </style>
+
+    <style name="AccentOverlay.Emerald" parent="">
+        <item name="colorPrimary">@color/accent_emerald</item>
+        <item name="colorPrimaryContainer">@color/accent_emerald</item>
+        <item name="colorSecondary">@color/accent_emerald</item>
+        <item name="colorOnPrimary">@color/buttonForeground</item>
+        <item name="colorOnPrimaryContainer">@color/buttonForeground</item>
+        <item name="colorButtonForeground">@color/buttonForeground</item>
+    </style>
+
+    <style name="AccentOverlay.Phosphor" parent="">
+        <item name="colorPrimary">@color/accent_phosphor</item>
+        <item name="colorPrimaryContainer">@color/accent_phosphor</item>
+        <item name="colorSecondary">@color/accent_phosphor</item>
+        <item name="colorOnPrimary">@color/buttonForeground</item>
+        <item name="colorOnPrimaryContainer">@color/buttonForeground</item>
+        <item name="colorButtonForeground">@color/buttonForeground</item>
+    </style>
+
+    <style name="AccentOverlay.Amber" parent="">
+        <item name="colorPrimary">@color/accent_amber</item>
+        <item name="colorPrimaryContainer">@color/accent_amber</item>
+        <item name="colorSecondary">@color/accent_amber</item>
+        <item name="colorOnPrimary">@color/buttonForeground</item>
+        <item name="colorOnPrimaryContainer">@color/buttonForeground</item>
+        <item name="colorButtonForeground">@color/buttonForeground</item>
+    </style>
+
+    <style name="AccentOverlay.Rose" parent="">
+        <item name="colorPrimary">@color/accent_rose</item>
+        <item name="colorPrimaryContainer">@color/accent_rose</item>
+        <item name="colorSecondary">@color/accent_rose</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorOnPrimaryContainer">@color/white</item>
+        <item name="colorButtonForeground">@color/white</item>
+    </style>
+
+    <style name="AccentOverlay.Violet" parent="">
+        <item name="colorPrimary">@color/accent_violet</item>
+        <item name="colorPrimaryContainer">@color/accent_violet</item>
+        <item name="colorSecondary">@color/accent_violet</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorOnPrimaryContainer">@color/white</item>
+        <item name="colorButtonForeground">@color/white</item>
+    </style>
+
+    <style name="MultilinePreference" parent="PreferenceThemeOverlay">
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Button" parent="Widget.Material3.Button">
+        <item name="android:textColor">?attr/colorButtonForeground</item>
+        <item name="iconTint">?attr/colorButtonForeground</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="ActionButton" parent="Button">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:layout_marginTop">@dimen/volume_operation_vertical_gap</item>
+        <item name="android:paddingStart">60dp</item>
+        <item name="android:paddingEnd">60dp</item>
+    </style>
+
+    <style name="PasswordInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_marginTop">@dimen/password_input_margin_top</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+
+    <style name="infoBarTextView">
+        <item name="android:ellipsize">start</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?attr/textColorSecondary</item>
+    </style>
+</resources>
