@@ -25,10 +25,10 @@
         <item name="preferenceTheme">@style/MultilinePreference</item>
     </style>
 
-    <style name="DroidFsTheme.Dark" parent="BaseTheme" />
+    <style name="QLatchTheme.Dark" parent="BaseTheme" />
 
     <!-- Flagship Light (Studio) Theme -->
-    <style name="DroidFsTheme.Light" parent="Theme.Material3.Light.NoActionBar">
+    <style name="QLatchTheme.Light" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/window_background</item>
         <item name="windowBackgroundColor">@color/light_bg</item>
         <item name="android:textColorHighlight">@color/text_color_highlight</item>
@@ -54,7 +54,7 @@
     </style>
 
     <!-- OLED / Terminal Void Theme -->
-    <style name="DroidFsTheme.Oled" parent="BaseTheme">
+    <style name="QLatchTheme.Oled" parent="BaseTheme">
         <item name="windowBackgroundColor">@color/oled_bg</item>
         <item name="colorSurface">@color/oled_card</item>
         <item name="colorSurfaceContainer">@color/oled_card</item>

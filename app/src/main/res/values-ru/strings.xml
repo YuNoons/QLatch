@@ -28,10 +28,9 @@
     <string name="open_volume_failed">Ошибка открытия</string>
     <string name="share_chooser">Поделиться файлом</string>
     <string name="storage_perm_denied">Доступ к хранилищу запрещён</string>
-    <string name="storage_perm_denied_msg">DroidFS не может работать без разрешения на доступ к хранилищу.</string>
+    <string name="storage_perm_denied_msg">QLatch не может работать без разрешения на доступ к хранилищу.</string>
     <string name="get_size_failed">Невозможно получить размер файла.</string>
     <string name="parent_folder">Родительская папка</string>
-    <string name="empty_volume_path">Введите путь тома</string>
     <string name="empty_volume_name">Введите название тома</string>
     <string name="external_open">Открыть внешним приложением</string>
     <string name="open_in_another_app">Открыть в другом приложении</string>
@@ -53,7 +52,7 @@
     <string name="rename_failed">Ошибка при переименовании %s.</string>
     <string name="sort_order">Порядок сортировки:</string>
     <string name="change_password_failed">Операция не выполнена. Проверьте прежний пароль.</string>
-    <string name="share_menu_label">Зашифровать в DroidFS</string>
+    <string name="share_menu_label">Зашифровать в QLatch</string>
     <string name="share_intent_parsing_failed">Невозможно обработать запрос на совместное использование.</string>
     <string name="listdir_null_error_msg">Невозможно получить доступ к этой папке.</string>
     <string name="fingerprint_save_checkbox_text">Сохранить хеш пароля отпечатком пальца</string>
@@ -64,7 +63,7 @@
     <string name="hash_storage_reset">Хранилище хешей успешно сброшено</string>
     <string name="encrypt_action_description">Шифрование и сохранение хеша пароля</string>
     <string name="decrypt_action_description">Расшифровка хеша пароля</string>
-    <string name="title_activity_settings">Настройки DroidFS</string>
+    <string name="title_activity_settings">Настройки QLatch</string>
     <string name="explorer">Проводник</string>
     <string name="settings_title_sort_order">Порядок сортировки</string>
     <string name="usf_decrypt">Разрешить экспорт/расшифровку файлов</string>
@@ -76,7 +75,7 @@
     <string name="unsafe_features">Небезопасные функции</string>
     <string name="manage_unsafe_features">Управление небезопасными функциями</string>
     <string name="manage_unsafe_features_summary">Включить/отключить небезопасные функции</string>
-    <string name="usf_home_warning_msg">DroidFS старается быть максимально безопасным, однако безопасность часто связана с появлением неудобств. Поэтому DroidFS предлагает дополнительные небезопасные функции, которые вы можете включить/отключить в соответствии со своими потребностями.\n\nПредупреждение: эти функции могут быть НЕБЕЗОПАСНЫМИ. Не используйте их, если не уверены в своих действиях. Настоятельно рекомендуется прочитать документацию перед их включением.</string>
+    <string name="usf_home_warning_msg">QLatch старается быть максимально безопасным, однако безопасность часто связана с появлением неудобств. Поэтому QLatch предлагает дополнительные небезопасные функции, которые вы можете включить/отключить в соответствии со своими потребностями.\n\nПредупреждение: эти функции могут быть НЕБЕЗОПАСНЫМИ. Не используйте их, если не уверены в своих действиях. Настоятельно рекомендуется прочитать документацию перед их включением.</string>
     <string name="see_unsafe_features">Посмотреть небезопасные функции</string>
     <string name="open_as">Открыть как</string>
     <string name="image">Изображение</string>
@@ -100,9 +99,6 @@
     <string name="loading_msg_open">Открытие тома…</string>
     <string name="loading_msg_export">Экспортирование файлов…</string>
     <string name="query_cursor_null_error_msg">Невозможно получить доступ к этому файлу.</string>
-    <string name="about">О приложении</string>
-    <string name="github_summary">Репозиторий DroidFS на GitHub. Исходный код, документация, трекер ошибок…</string>
-    <string name="tangled_summary">Репозиторий DroidFS на Tangled. В отличие от GitHub, Tangled является федеративным и полностью свободным программным обеспечением. Исходный код, документация, трекер ошибок…</string>
     <string name="share">Поделиться</string>
     <string name="decrypt_files">Экспорт/расшифровка</string>
     <string name="copy_failed">Ошибка при копировании %s.</string>
@@ -122,9 +118,9 @@
     <string name="move_success">Перемещение выполнено!</string>
     <string name="enter_timer_duration">Введите время таймера (сек.)</string>
     <string name="path_error">Невозможно получить выбранный путь.</string>
-    <string name="create_cant_write_error_msg">DroidFS не имеет доступа на запись по этому пути. Попробуйте выбрать другое место.</string>
-    <string name="add_cant_write_warning">DroidFS не имеет доступа на запись по этому пути. Добавление тома с доступом только для чтения.</string>
-    <string name="sdcard_error_header">DroidFS может записывать на SD-карты только в:</string>
+    <string name="create_cant_write_error_msg">QLatch не имеет доступа на запись по этому пути. Попробуйте выбрать другое место.</string>
+    <string name="add_cant_write_warning">QLatch не имеет доступа на запись по этому пути. Добавление тома с доступом только для чтения.</string>
+    <string name="sdcard_error_header">QLatch может записывать на SD-карты только в:</string>
     <string name="sdcard_error_add_footer">Добавление тома с доступом только для чтения.</string>
     <string name="sdcard_error_create_footer">Используйте подпапку этого пути или внутреннее хранилище.</string>
     <string name="slideshow_stopped">Слайдшоу остановлено</string>
@@ -133,7 +129,6 @@
     <string name="image_saved_successfully">Изменённое изображение успешно сохранено.</string>
     <string name="file_write_failed">Невозможно записать файл.</string>
     <string name="error_not_a_volume">Зашифрованный том не распознан. Проверьте выбранный путь.</string>
-    <string name="version">Версия</string>
     <string name="error_cipher_null">Ошибка: шифр пуст</string>
     <string name="key_permanently_invalidated_exception_msg">Похоже, вы добавили новый отпечаток пальца. Сохранённый хеш паролей стал непригодным для использования.</string>
     <string name="usf_read_doc">Вы должны внимательно прочитать документацию, прежде чем включать любую из этих функций.</string>
@@ -141,7 +136,7 @@
     <string name="error_retrieving_filename">Невозможно получить имя файла для URI: %s</string>
     <string name="hidden_volume">Скрытый том</string>
     <string name="error_slash_in_name">Имя тома не может содержать косую черту</string>
-    <string name="hidden_volume_warning">Скрытые тома хранятся во внутреннем хранилище приложения. Другие приложения не могут видеть эти тома без root-доступа. Если вы удалите DroidFS или очистите данные приложения, все скрытые тома будут УТЕРЯНЫ. Обязательно делайте резервные копии!</string>
+    <string name="hidden_volume_warning">Скрытые тома хранятся во внутреннем хранилище приложения. Другие приложения не могут видеть эти тома без root-доступа. Если вы удалите QLatch или очистите данные приложения, все скрытые тома будут УТЕРЯНЫ. Обязательно делайте резервные копии!</string>
     <string name="camera_perm_needed">Для фотографирования необходимо разрешение на доступ к камере.</string>
     <string name="choose_resolution">Выберите разрешение</string>
     <string name="file_operations">Файловые операции</string>
@@ -184,11 +179,9 @@
     <string name="delete_hidden_volume_question">Том \"%s\" скрытый, вы хотите только забыть путь к нему или УДАЛИТЬ том со всем его СОДЕРЖИМЫМ?</string>
     <string name="forget_only">Только забыть</string>
     <string name="delete_volume">Удалить том</string>
-    <string name="hidden_volume_description">Том находится во внутреннем хранилище DroidFS</string>
+    <string name="hidden_volume_description">Том находится во внутреннем хранилище QLatch</string>
     <string name="error_is_file">Ошибка: файл существует</string>
-    <string name="volume_path_label">Выберите путь к тому:</string>
     <string name="volume_name_label">Введите имя тома:</string>
-    <string name="volume_path_hint">Путь тома</string>
     <string name="volume_name_hint">Имя тома</string>
     <string name="password_label">Пароль тома:</string>
     <string name="password_confirmation_label">Повтор пароля:</string>
@@ -236,9 +229,7 @@
     <string name="volume_type_inaccessible">(%s, недоступен)</string>
     <string name="io_error">Ошибка ввода/вывода.</string>
     <string name="use_fingerprint">Использовать отпечатка пальца вместо пароля</string>
-    <string name="remember_volume">Запомнить том</string>
     <string name="open_volume">Открыть том</string>
-    <string name="choose_existing_volume">Выберите существующий том</string>
     <string name="volume_unlocked">Том разблокирован</string>
     <string name="lock_volume">Заблокировать том</string>
     <string name="lock">Заблокировать</string>
@@ -268,8 +259,8 @@
     <string name="export_method_summary">Метод экспорта файлов. Используется для обмена, открытия во внешнем приложении и доступа к открытым файлам.</string>
     <string name="debug">Отладка</string>
     <string name="logcat">Журнал</string>
-    <string name="logcat_summary">Просмотр журнала DroidFS</string>
-    <string name="logcat_title">Журнал logcat DroidFS</string>
+    <string name="logcat_summary">Просмотр журнала QLatch</string>
+    <string name="logcat_title">Журнал logcat QLatch</string>
     <string name="logcat_saved">Журнал logcat сохранён</string>
     <string name="later">Позже</string>
     <string name="notification_denied_msg">Разрешение на отображение уведомления не получено. Фоновые операции с файлами не будут видны. Это можно изменить в настройках разрешений приложения.</string>
@@ -283,8 +274,6 @@
     <string name="lock_on_screen_lock">Заблокировать тома при блокировке экрана</string>
     <string name="gocryptfs_details">Быстрый, но не скрывает размеры файлов и структуру папок</string>
     <string name="cryfs_details">Медленнее, но защищает метаданные и предотвращает атаки подмены</string>
-    <string name="or">или</string>
-    <string name="enter_volume_path">Ввести путь к тому</string>
     <string name="more_options">Дополнительно</string>
     <string name="take_photos_repeatedly">Серийная съёмка</string>
     <string name="choose_quality">Выберите качество:</string>
@@ -406,15 +395,109 @@
     <string name="viewer_next_file">Следующий файл</string>
 
     <!-- Открытие тома из внешнего проводника -->
-    <string name="open_volume_intent_label">Открыть том в DroidFS</string>
+    <string name="open_volume_intent_label">Открыть том в QLatch</string>
     <string name="intent_volume_found_title">Найден том</string>
-    <string name="intent_volume_remember_msg">Зашифрованный том «%s» ещё не добавлен в список томов DroidFS. Добавить его в список?</string>
+    <string name="intent_volume_remember_msg">Зашифрованный том «%s» ещё не добавлен в список томов QLatch. Добавить его в список?</string>
     <string name="intent_volume_save_and_open">Добавить и открыть</string>
     <string name="intent_volume_open_once">Открыть без сохранения</string>
     <string name="volume_save_error">Не удалось сохранить том</string>
-    <string name="intent_volume_not_found">Не удалось определить зашифрованный том DroidFS для этого файла. Откройте папку тома внутри DroidFS или создайте файл-маркер .droidfs.</string>
-    <string name="create_volume_marker">Создать файл-маркер (.droidfs)</string>
+    <string name="intent_volume_not_found">Не удалось определить зашифрованный том QLatch для этого файла. Откройте папку тома внутри QLatch или создайте файл-маркер .qlatch.</string>
+    <string name="create_volume_marker">Создать файл-маркер (.qlatch)</string>
     <string name="volume_marker_created">Маркер «%s» создан в папке тома. Нажмите на него в любом проводнике, чтобы сразу открыть окно разблокировки тома.</string>
     <string name="volume_marker_failed">Не удалось создать файл-маркер</string>
+
+    <!-- Меню «+»: чёткое разделение действий -->
+    <string name="action_select_volume">Выбрать том</string>
+    <string name="action_select_volume_desc">Открыть существующий зашифрованный том. Он всегда добавляется в список томов.</string>
+    <string name="action_select_folder">Выбрать папку</string>
+    <string name="action_select_folder_desc">Существующий том или обычная папка для шифрования в новый том.</string>
+    <string name="action_select_file">Выбрать файл</string>
+    <string name="action_select_file_desc">Зашифровать отдельный файл в том и передать его ZIP-архивом.</string>
+    <string name="action_hidden_volume">Скрытый том</string>
+    <string name="action_hidden_volume_desc">Создать новый том во внутреннем хранилище QLatch.</string>
+
+    <!-- Выбрать том -->
+    <string name="select_volume_explanation">Выберите папку, которая уже является зашифрованным томом (gocryptfs или CryFS). Том будет добавлен в список и открыт. Все тома остаются в списке и после перезапуска приложения.</string>
+    <string name="select_volume_explanation_pick">Выберите зашифрованный том, из которого нужно взять файл.</string>
+    <string name="pick_volume_folder">Выбрать папку тома</string>
+    <string name="not_a_volume_error">Эта папка не является зашифрованным томом. Чтобы зашифровать обычную папку, используйте «Выбрать папку».</string>
+    <string name="volume_not_accessible">Нет доступа к этой папке. Проверьте разрешения на доступ к хранилищу.</string>
+    <string name="volume_type_and_state">%1$s · %2$s</string>
+    <string name="volume_state_in_list">уже в списке</string>
+    <string name="volume_state_not_in_list">пока нет в списке</string>
+    <string name="add_and_open">Добавить и открыть</string>
+    <string name="hidden_volumes_found">Найдены скрытые тома на этом устройстве:</string>
+    <string name="hidden_volume_type">Скрытый том · %s</string>
+    <string name="path_resolve_failed">Не удалось определить путь к выбранной папке. Выберите папку в хранилище устройства (не в облачном сервисе).</string>
+
+    <!-- Выбрать папку -->
+    <string name="select_folder_explanation">Выберите любую папку: существующий том будет добавлен в список, в пустой папке будет создан новый том, а папку с файлами можно зашифровать в новый том.</string>
+    <string name="folder_empty_info">Папка пуста. В ней будет создан новый зашифрованный том.</string>
+    <string name="create_volume_here">Создать том в этой папке</string>
+    <string name="folder_with_files_info">В папке %1$d файл(ов). Их можно зашифровать в новый том «%2$s».</string>
+    <string name="encrypt_into_new_volume">Зашифровать в новый том</string>
+    <string name="folder_encrypt_no_writable_parent">Родительская папка недоступна для записи, поэтому создать рядом новый том нельзя.</string>
+
+    <!-- Выбрать файл -->
+    <string name="select_file_explanation">Выберите файл: файл из зашифрованного тома откроет этот том, полученный архив тома можно распаковать, а любой другой файл можно зашифровать в новый том с паролем.</string>
+    <string name="pick_file">Выбрать файл</string>
+    <string name="file_belongs_to_volume">Этот файл относится к зашифрованному тому (%1$s, %2$s)</string>
+    <string name="file_size_info">Размер: %s</string>
+    <string name="file_name_unknown">Не удалось определить имя файла.</string>
+    <string name="file_path_unknown">Расположение файла на устройстве неизвестно: его можно зашифровать только в скрытый том.</string>
+    <string name="zip_options_label">Что сделать с этим архивом?</string>
+    <string name="zip_option_unpack">Распаковать и открыть как том</string>
+    <string name="zip_option_unpack_details">Для архивов, полученных от другого пользователя QLatch. Открывается тем же паролем.</string>
+    <string name="zip_option_encrypt">Зашифровать в новый том</string>
+    <string name="zip_option_encrypt_details">Поместить архив внутрь нового зашифрованного тома.</string>
+    <string name="zip_path_unknown">Расположение архива на устройстве неизвестно, поэтому распаковать его здесь нельзя.</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="unpacking_zip">Распаковка архива…</string>
+    <string name="zip_not_a_volume">Внутри архива не найден зашифрованный том. Распакованные файлы сохранены в «%s».</string>
+    <string name="file_destination_label">Где сохранить зашифрованный том?</string>
+    <string name="destination_hidden_volume">Скрытый том</string>
+    <string name="destination_hidden_volume_details">Во внутреннем хранилище QLatch. Невидим для других приложений.</string>
+    <string name="destination_next_to_file">Рядом с исходным файлом</string>
+    <string name="destination_next_to_file_details">Папка с тем же именем и суффиксом «_encrypted».</string>
+    <string name="encrypt_file">Зашифровать файл</string>
+    <string name="file_encrypted_done_title">Файл зашифрован</string>
+    <string name="file_encrypted_delete_source_msg">Файл «%1$s» зашифрован в том «%2$s».\n\nУдалить исходный файл?</string>
+    <string name="encrypt_file_cancelled">Шифрование прервано. Новый том может быть неполным.</string>
+    <string name="send_volume_title">Передать другому пользователю?</string>
+    <string name="send_volume_msg">Том «%s» можно отправить ZIP-архивом любым способом. Получатель распакует архив, откроет папку в QLatch («+» → «Выбрать папку») и введёт этот же пароль.</string>
+    <string name="send_volume_zip">Отправить ZIP-архив</string>
+    <string name="send_volume_zip_failed">Не удалось подготовить ZIP-архив.</string>
+    <string name="not_now">Не сейчас</string>
+
+    <!-- Скрытый том -->
+    <string name="hidden_volume_explanation">Скрытый том хранится во внутренней памяти QLatch: другие приложения его не видят. Он всегда отображается в списке томов, откуда его можно и удалить.</string>
+    <string name="hidden_volume_directory_exists">Скрытый том с таким именем уже существует на устройстве.</string>
+
+    <!-- Автообновление -->
+    <string name="updates_category">Обновления</string>
+    <string name="check_updates_now">Проверить обновления</string>
+    <string name="check_updates_now_summary">Сравнить с последним релизом на GitHub</string>
+    <string name="auto_check_updates">Проверять при запуске</string>
+    <string name="auto_check_updates_summary">Раз в сутки показывать диалог, если есть новая версия</string>
+    <string name="checking_updates">Проверка обновлений…</string>
+    <string name="update_repo_not_configured">Укажите владельца и репозиторий GitHub в UpdateConfig.kt.</string>
+    <string name="update_check_failed">Не удалось проверить обновления: %s</string>
+    <string name="up_to_date">У вас последняя версия (%1$s).</string>
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_available_message">Доступна версия %1$s. Текущая версия: %2$s (сборка %3$d).</string>
+    <string name="download_and_install">Скачать и установить</string>
+    <string name="update_no_apk_asset">В последнем релизе нет прикреплённого APK.</string>
+    <string name="update_downloading">Загрузка обновления…</string>
+    <string name="update_download_starting">Подготовка загрузки…</string>
+    <string name="update_download_progress">%1$d%% (%2$s из %3$s)</string>
+    <string name="update_downloaded_size">Скачано %1$s</string>
+    <string name="update_download_failed">Ошибка загрузки: %s</string>
+    <string name="update_install_permission_title">Разрешите установку обновлений</string>
+    <string name="update_install_permission_message">Android требует разрешение на установку приложений из QLatch. Включите его в настройках и вернитесь в QLatch.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="update_install_ready_title">Можно устанавливать</string>
+    <string name="update_install_ready_message">Обновление скачано. Открыть системный установщик?</string>
+    <string name="install">Установить</string>
+    <string name="update_install_failed">Не удалось открыть установщик: %s</string>
 
 </resources>

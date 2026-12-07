@@ -114,7 +114,7 @@ class ExplorerActivity : BaseExplorerActivity() {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             } catch (_: SecurityException) {
             }
-            val exportName = volumeName.ifBlank { "DroidFS_Volume" }
+            val exportName = volumeName.ifBlank { "QLatch_Volume" }
             activityScope.launch {
                 val result = fileOperationService.exportEntireVolume(volumeId, exportName, uri)
                 onTaskResult(result, R.string.export_failed, R.string.success_export_volume)
@@ -139,7 +139,7 @@ class ExplorerActivity : BaseExplorerActivity() {
         if (!usf_decrypt) return
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.decrypt_warning_title)
-            .setMessage(getString(R.string.decrypt_volume_warning_msg, volumeName.ifBlank { "DroidFS" }))
+            .setMessage(getString(R.string.decrypt_volume_warning_msg, volumeName.ifBlank { "QLatch" }))
             .setPositiveButton(R.string.decrypt_continue) { _, _ ->
                 app.isStartingExternalApp = true
                 PathUtils.safePickDirectory(pickExportVolumeDirectory, this)

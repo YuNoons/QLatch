@@ -41,10 +41,10 @@ class Theme(
             return R.style.DynamicColor
         }
         return when (mode) {
-            MODE_LIGHT -> R.style.DroidFsTheme_Light
-            MODE_OLED -> R.style.DroidFsTheme_Oled
-            MODE_SYSTEM -> if (isLightTheme(context)) R.style.DroidFsTheme_Light else R.style.DroidFsTheme_Dark
-            else -> R.style.DroidFsTheme_Dark
+            MODE_LIGHT -> R.style.QLatchTheme_Light
+            MODE_OLED -> R.style.QLatchTheme_Oled
+            MODE_SYSTEM -> if (isLightTheme(context)) R.style.QLatchTheme_Light else R.style.QLatchTheme_Dark
+            else -> R.style.QLatchTheme_Dark
         }
     }
 
@@ -53,9 +53,9 @@ class Theme(
             return R.style.DynamicColor
         }
         return when (mode) {
-            MODE_LIGHT -> R.style.DroidFsTheme_Light
-            MODE_OLED -> R.style.DroidFsTheme_Oled
-            else -> R.style.DroidFsTheme_Dark
+            MODE_LIGHT -> R.style.QLatchTheme_Light
+            MODE_OLED -> R.style.QLatchTheme_Oled
+            else -> R.style.QLatchTheme_Dark
         }
     }
 

@@ -19,7 +19,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import sushi.hardcore.droidfs.Constants.DEFAULT_VOLUME_KEY
 import sushi.hardcore.droidfs.adapters.VolumeAdapter
+import sushi.hardcore.droidfs.add_volume.Action
 import sushi.hardcore.droidfs.add_volume.AddVolumeActivity
+import sushi.hardcore.droidfs.add_volume.AddVolumeMenuAdapter
 import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
 import sushi.hardcore.droidfs.content_providers.VolumeProvider
 import sushi.hardcore.droidfs.databinding.ActivityMainBinding
@@ -105,11 +107,12 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
 
         binding.fab.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            addVolume.launch(Intent(this, AddVolumeActivity::class.java).also { addIntent ->
-                if (explorerRouter.dropMode || explorerRouter.pickMode) {
-                    IntentUtils.forwardIntent(intent, addIntent)
-                }
-            })
+            if (explorerRouter.pickMode || explorerRouter.dropMode) {
+                // external apps just need to open an existing volume
+                launchAddVolumeAction(Action.SELECT_VOLUME)
+            } else {
+                showAddVolumeMenu()
+            }
         }
         volumeOpener = VolumeOpener(this)
         onBackPressedDispatcher.addCallback(this) {
@@ -139,6 +142,57 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         FileOperationService.bind(this) {
             fileOperationService = it
         }
+    }
+
+    /**
+     * The "+" menu: four clearly named actions. The old raw "add volume"
+     * screen (path typing, "remember volume" switch) is gone: each action
+     * now has a predictable, single purpose.
+     */
+    private fun showAddVolumeMenu() {
+        val items = listOf(
+            AddVolumeMenuAdapter.MenuAction(
+                Action.SELECT_VOLUME,
+                R.string.action_select_volume,
+                R.string.action_select_volume_desc,
+                R.drawable.icon_volume,
+            ),
+            AddVolumeMenuAdapter.MenuAction(
+                Action.SELECT_FOLDER,
+                R.string.action_select_folder,
+                R.string.action_select_folder_desc,
+                R.drawable.icon_folder,
+            ),
+            AddVolumeMenuAdapter.MenuAction(
+                Action.SELECT_FILE,
+                R.string.action_select_file,
+                R.string.action_select_file_desc,
+                R.drawable.icon_file_unknown,
+            ),
+            AddVolumeMenuAdapter.MenuAction(
+                Action.HIDDEN_VOLUME,
+                R.string.action_hidden_volume,
+                R.string.action_hidden_volume_desc,
+                R.drawable.icon_hidden,
+            ),
+        )
+        val adapter = AddVolumeMenuAdapter(this, items)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.add_volume)
+            .setAdapter(adapter) { _, which ->
+                launchAddVolumeAction(items[which].action)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun launchAddVolumeAction(action: Action) {
+        addVolume.launch(Intent(this, AddVolumeActivity::class.java).also { addIntent ->
+            if (explorerRouter.dropMode || explorerRouter.pickMode) {
+                IntentUtils.forwardIntent(intent, addIntent)
+            }
+            addIntent.putExtra(AddVolumeActivity.EXTRA_ACTION, action.name)
+        })
     }
 
     private fun applyAccentToMainViews() {
@@ -655,6 +709,16 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
                 }
             }
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UpdateManager.installPendingIfAllowed(this)
+        if (!explorerRouter.pickMode && !explorerRouter.dropMode &&
+            !sharedPrefs.getBoolean("applicationFirstOpening", true)
+        ) {
+            UpdateManager.maybeAutoCheck(this)
+        }
     }
 
     override fun onStop() {

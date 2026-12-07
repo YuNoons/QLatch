@@ -34,11 +34,11 @@ android {
     }
 
     defaultConfig {
-        applicationId "sushi.hardcore.droidfs"
+        applicationId "com.qlatch.app"
         minSdkVersion 21
         targetSdkVersion 36
-        versionCode 41
-        versionName "2.3.3"
+        versionCode 1
+        versionName "0.1.0"
 
         buildConfigField "boolean", "CRYFS_DISABLED", "${project.ext.disableCryFS}"
         buildConfigField "boolean", "GOCRYPTFS_DISABLED", "${project.ext.disableGocryptfs}"
@@ -106,7 +106,7 @@ androidComponents {
             def abiCode = abi ? (project.ext.abiCodes[abi] ?: 0) : 0
             def baseVersionCode = output.versionCode.get()
             output.versionCode.set(baseVersionCode * 10 + abiCode)
-            output.outputFileName.set("DroidFS-v${android.defaultConfig.versionName}-${variant.name}-${abi ?: 'universal'}.apk")
+            output.outputFileName.set("QLatch-v${android.defaultConfig.versionName}-${variant.name}-${abi ?: 'universal'}.apk")
         }
     }
 }

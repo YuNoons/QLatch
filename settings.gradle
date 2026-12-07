@@ -5,4 +5,4 @@ pluginManagement {
     }
 }
 include ':app', ':libpdfviewer:app'
-rootProject.name = "DroidFS"
+rootProject.name = "QLatch"

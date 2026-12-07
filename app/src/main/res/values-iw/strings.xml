@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">צור אמצעי אחסון</string>
     <string name="open">פתח</string>
     <string name="create">צור</string>
@@ -30,7 +30,7 @@
     <string name="open_volume_failed">פתיחה נכשלה</string>
     <string name="share_chooser">שתף קובץ</string>
     <string name="storage_perm_denied">הרשאת אחסון נדחתה</string>
-    <string name="storage_perm_denied_msg">DroidFS לא יכול לעבוד ללא הרשאת אחסון.</string>
+    <string name="storage_perm_denied_msg">QLatch לא יכול לעבוד ללא הרשאת אחסון.</string>
     <string name="get_size_failed">אחזור גודל הקובץ נכשל.</string>
     <string name="parent_folder">תיקיית אב</string>
     <string name="empty_volume_path">אנא הזן נתיב לאמצעי אחסון</string>
@@ -53,7 +53,7 @@
     <string name="rename_failed">שינוי השם נכשל</string>
     <string name="sort_order">מיין לפי:</string>
     <string name="change_password_failed">הפעולה נכשלה. אנא בדוק את הסיסמה הישנה שלך.</string>
-    <string name="share_menu_label">הצפן עם DroidFS</string>
+    <string name="share_menu_label">הצפן עם QLatch</string>
     <string name="share_intent_parsing_failed">בקשת השיתוף נכשלה</string>
     <string name="listdir_null_error_msg">אין אפשרות לגשת לספריה זו</string>
     <string name="fingerprint_save_checkbox_text">שמור גיבוב של הסיסמא באמצעות טביעת אצבע</string>
@@ -65,7 +65,7 @@
     <string name="hash_storage_reset">אפס אחסון מגובב</string>
     <string name="encrypt_action_description">מצפין ושומר גיבוב של הסיסמא</string>
     <string name="decrypt_action_description">מפענח גיבוב סיסמא.</string>
-    <string name="title_activity_settings">DroidFS הגדרות</string>
+    <string name="title_activity_settings">QLatch הגדרות</string>
     <string name="explorer">גלה</string>
     <string name="settings_title_sort_order">מיון ברירת המחדל</string>
     <string name="usf_decrypt">אפשר ייצוא קבצים/פענוח</string>
@@ -78,7 +78,7 @@
     <string name="unsafe_features">פיצרים לא בטוחים</string>
     <string name="manage_unsafe_features">נהל פיצרים לא בטוחים</string>
     <string name="manage_unsafe_features_summary">אפשר/מנע פיצרים לא בטוחים</string>
-    <string name="usf_home_warning_msg">DroidFS  מנסה להיות מאובטח  ככל האפשר,עם זאת אבטחה כרוכה לעיתים קרובת בחוסר נוחות. זה הסיבה ש DroidFS מציע פיצרים לא בטוחים שאתה יכול להפעיל /להשבית בהתאם לצרכים שלך .\n\n אזהרה: פיצרים אלה יכולים להיות לא בטוחים. אל תשתמש בהם אלא אם כן אתה יודע בידיוק מה אתה עושה. מומלץ מאוד לקרוא את הקובץ דוקמנטציה לפני שמפעילים אותם.</string>
+    <string name="usf_home_warning_msg">QLatch  מנסה להיות מאובטח  ככל האפשר,עם זאת אבטחה כרוכה לעיתים קרובת בחוסר נוחות. זה הסיבה ש QLatch מציע פיצרים לא בטוחים שאתה יכול להפעיל /להשבית בהתאם לצרכים שלך .\n\n אזהרה: פיצרים אלה יכולים להיות לא בטוחים. אל תשתמש בהם אלא אם כן אתה יודע בידיוק מה אתה עושה. מומלץ מאוד לקרוא את הקובץ דוקמנטציה לפני שמפעילים אותם.</string>
     <string name="see_unsafe_features">הראה פיצרים לא בטוחים</string>
     <string name="open_as">פתח כ</string>
     <string name="image">תמונה</string>
@@ -104,7 +104,7 @@
     <string name="query_cursor_null_error_msg">לא הצלחתי לגשת לקובץ הזה.</string>
     <string name="about">אודות</string>
     <string name="github">GitHub</string>
-    <string name="github_summary">מאגר DroidFS ב- GitHub. קוד מקור, תיעוד, מעקב אחר באגים…</string>
+    <string name="github_summary">מאגר QLatch ב- GitHub. קוד מקור, תיעוד, מעקב אחר באגים…</string>
     <string name="share">שתף</string>
     <string name="decrypt_files">ייצא/פענח</string>
     <string name="copy_failed">העתקת %s נכשלה.</string>
@@ -122,9 +122,9 @@
     <string name="move_success">העברה בוצעה בהצלחה!</string>
     <string name="enter_timer_duration">הזן את משך זמן הטיימר (בשניות)</string>
     <string name="path_error">לא הצלחתי לגשת לנתיב הזה.</string>
-    <string name="create_cant_write_error_msg">לDroidFS אין הרשאת כתיבה במיקום הזה, תנסה מיקום אחר</string>
-    <string name="add_cant_write_warning">ל- DroidFS אין הרשאת כתיבה לנתיב זה. מוסיף אמצעי אחסון עם הרשאת קריאה בלבד.</string>
-    <string name="sdcard_error_header">DroidFS יכול לכתוב רק לכרטיסי SD נשלפים תחת:</string>
+    <string name="create_cant_write_error_msg">לQLatch אין הרשאת כתיבה במיקום הזה, תנסה מיקום אחר</string>
+    <string name="add_cant_write_warning">ל- QLatch אין הרשאת כתיבה לנתיב זה. מוסיף אמצעי אחסון עם הרשאת קריאה בלבד.</string>
+    <string name="sdcard_error_header">QLatch יכול לכתוב רק לכרטיסי SD נשלפים תחת:</string>
     <string name="sdcard_error_add_footer">מוסיף אמצעי אחסון עם הרשאת קריאה בלבד.</string>
     <string name="sdcard_error_create_footer">אנא השתמש בספריית משנה של נתיב זה או באחסון פנימי.</string>
     <string name="slideshow_stopped">הצגת השקופיות הופסקה</string>
@@ -142,7 +142,7 @@
     <string name="error_retrieving_filename">לא ניתן לאחזר את שם הקובץ עבור הקישור: %s</string>
     <string name="hidden_volume">אמצעי אחסון נסתר</string>
     <string name="error_slash_in_name">שם האמצעי אחסון לא יכול להכיל סלאשים</string>
-    <string name="hidden_volume_warning">אמצעי אחסון נסתרים מאוחסנים באחסון הפנימי של האפליקציה. אפליקציות אחרות לא יכולות לראות את אמצעי האחסון האלה ללא גישת שורש. עם זאת, אם תסיר את ההתקנה של DroidFS או תנקה את נתוני האפליקציה, כל אמצעי האחסון הנסתרים שלך יאבדו. הקפד לבצע גיבויים!</string>
+    <string name="hidden_volume_warning">אמצעי אחסון נסתרים מאוחסנים באחסון הפנימי של האפליקציה. אפליקציות אחרות לא יכולות לראות את אמצעי האחסון האלה ללא גישת שורש. עם זאת, אם תסיר את ההתקנה של QLatch או תנקה את נתוני האפליקציה, כל אמצעי האחסון הנסתרים שלך יאבדו. הקפד לבצע גיבויים!</string>
     <string name="camera_perm_needed">הרשאת מצלמה נדרשת כדי לצלם תמונות</string>
     <string name="choose_resolution">בחר רזולוציה</string>
     <string name="file_operations">פעולות קובץ</string>
@@ -184,7 +184,7 @@
     <string name="delete_hidden_volume_question">%s מוסתר, האם אתה רק רוצה לשכוח את הנתיב של האמצעי אחסון או גם למחוק את כל התוכן שלו?</string>
     <string name="forget_only">שכח בלבד</string>
     <string name="delete_volume">מחק אמצעי אחסון</string>
-    <string name="hidden_volume_description">אחסן את אמצעי האחסון באחסון הפנימי של DroidFS</string>
+    <string name="hidden_volume_description">אחסן את אמצעי האחסון באחסון הפנימי של QLatch</string>
     <string name="error_is_file">שגיאה: קובץ בשם זה כבר קיים</string>
     <string name="volume_path_label">הזן נתיב לאמצעי אחסון:</string>
     <string name="volume_name_label">הזן שם לאמצעי אחסון:</string>
@@ -271,6 +271,6 @@
     <string name="export_method">שיטת ייצוא</string>
     <string name="export_method_summary">שיטת ייצוא קבצים. משמש לשיתוף, פתיחה חיצונית וגישה לקבצים חשופים.</string>
     <string name="debug">דיבאג</string>
-    <string name="logcat_title">DroidFS Logcat</string>
+    <string name="logcat_title">QLatch Logcat</string>
     <string name="logcat_saved">Logcat נשמר</string>
 </resources>

@@ -127,6 +127,24 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/updates_category">
+
+        <Preference
+            android:key="check_updates_now"
+            android:title="@string/check_updates_now"
+            android:summary="@string/check_updates_now_summary"
+            android:icon="@drawable/icon_github"/>
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:icon="@drawable/icon_arrow_down"
+            android:key="auto_check_updates"
+            android:title="@string/auto_check_updates"
+            android:summary="@string/auto_check_updates_summary"
+            app:widgetLayout="@layout/preference_widget_material_switch"/>
+
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/unsafe_features">
 
         <Preference
@@ -144,29 +162,6 @@
             android:title="@string/logcat"
             android:summary="@string/logcat_summary"
             android:icon="@drawable/icon_debug"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/about">
-
-        <Preference
-            android:title="@string/github"
-            android:summary="@string/github_summary"
-            android:icon="@drawable/icon_github">
-            <intent android:action="android.intent.action.VIEW" android:data="https://github.com/hardcore-sushi/DroidFS"/>
-        </Preference>
-
-        <Preference
-            android:title="@string/tangled"
-            android:summary="@string/tangled_summary"
-            android:icon="@drawable/icon_tangled">
-            <intent android:action="android.intent.action.VIEW" android:data="https://tangled.org/cipherd.arkensys.dedyn.io/DroidFS"/>
-        </Preference>
-
-        <Preference
-            android:icon="@drawable/icon_info"
-            android:title="@string/version"
-            android:summary="@string/versionName"/> <!--added by gradle at build time-->
 
     </PreferenceCategory>
 

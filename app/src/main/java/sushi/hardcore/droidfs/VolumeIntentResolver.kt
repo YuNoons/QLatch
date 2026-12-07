@@ -14,17 +14,17 @@ import java.net.URLDecoder
 
 /**
  * Resolves an incoming Android [android.content.Intent.ACTION_VIEW] URI pointing to a volume
- * config file (`gocryptfs.conf`, `cryfs.config`), a DroidFS marker file (`*.droidfs`),
+ * config file (`gocryptfs.conf`, `cryfs.config`), a QLatch marker file (`*.qlatch`),
  * or any file inside a volume directory into the matching [VolumeData].
  *
  * Works across `file://`, SAF `content://com.android.externalstorage.documents/...`,
- * third-party FileProvider URIs, and opaque content URIs (via `.droidfs` marker content).
+ * third-party FileProvider URIs, and opaque content URIs (via `.qlatch` marker content).
  */
 object VolumeIntentResolver {
 
     private const val TAG = "VolumeIntentResolver"
-    const val MARKER_FILE_NAME = "open.droidfs"
-    private const val MARKER_HEADER = "droidfs-volume-marker=1"
+    const val MARKER_FILE_NAME = "open.qlatch"
+    private const val MARKER_HEADER = "qlatch-volume-marker=1"
 
     data class ResolvedVolume(
         val volumeData: VolumeData,
@@ -32,7 +32,7 @@ object VolumeIntentResolver {
     )
 
     /**
-     * Writes a lightweight `.droidfs` marker file into an external volume directory so tapping it
+     * Writes a lightweight `.qlatch` marker file into an external volume directory so tapping it
      * in any Android file manager reliably launches unlock for this exact volume—even through
      * opaque `content://` URIs on Android 11–16.
      */
@@ -60,9 +60,9 @@ object VolumeIntentResolver {
         val savedVolumes = volumeDatabase.getVolumes()
         val displayName = PathUtils.getFilenameFromURI(context, uri)?.lowercase() ?: ""
 
-        // Strategy 1: If this is a .droidfs marker file, read uuid/path directly from its InputStream.
+        // Strategy 1: If this is a .qlatch marker file, read uuid/path directly from its InputStream.
         // This works even when a file manager provides a completely opaque content:// URI.
-        if (displayName.endsWith(".droidfs") || uri.toString().lowercase().contains(".droidfs")) {
+        if (displayName.endsWith(".qlatch") || uri.toString().lowercase().contains(".qlatch")) {
             resolveFromMarkerStream(context, uri, savedVolumes)?.let { return it }
         }
 
@@ -81,7 +81,7 @@ object VolumeIntentResolver {
         val isVolumeMarkerName = isRecognizedVolumeFileName(displayName) ||
             decodedUri.contains(GocryptfsVolume.CONFIG_FILE_NAME, ignoreCase = true) ||
             decodedUri.contains(CryfsVolume.CONFIG_FILE_NAME, ignoreCase = true) ||
-            decodedUri.contains(".droidfs", ignoreCase = true)
+            decodedUri.contains(".qlatch", ignoreCase = true)
 
         if (isVolumeMarkerName) {
             savedVolumes.firstOrNull { !it.isHidden && decodedUri.contains(it.name, ignoreCase = true) }
@@ -102,7 +102,7 @@ object VolumeIntentResolver {
         val lower = fileName.lowercase()
         return lower == GocryptfsVolume.CONFIG_FILE_NAME ||
             lower == CryfsVolume.CONFIG_FILE_NAME ||
-            lower.endsWith(".droidfs")
+            lower.endsWith(".qlatch")
     }
 
     private fun resolveFromMarkerStream(
@@ -172,6 +172,12 @@ object VolumeIntentResolver {
 
         return null
     }
+
+    /**
+     * Public wrapper used by the "Select file" flow to resolve a picked
+     * file to a real filesystem path (also handles third-party FileProvider URIs).
+     */
+    fun resolveFilePath(context: Context, uri: Uri): String? = extractFilePath(context, uri)
 
     /**
      * Best-effort extraction of an absolute filesystem path from `file://`, SAF `content://`,

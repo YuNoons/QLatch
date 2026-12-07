@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">Create volume</string>
     <string name="open">Open</string>
     <string name="create">Create</string>
@@ -30,10 +30,9 @@
     <string name="open_volume_failed">Open failed</string>
     <string name="share_chooser">Share File</string>
     <string name="storage_perm_denied">Storage permission denied</string>
-    <string name="storage_perm_denied_msg">DroidFS can\'t work without storage permissions.</string>
+    <string name="storage_perm_denied_msg">QLatch can\'t work without storage permissions.</string>
     <string name="get_size_failed">Failed to retrieve file size.</string>
     <string name="parent_folder">Parent Folder</string>
-    <string name="empty_volume_path">Please enter the volume path</string>
     <string name="empty_volume_name">Please enter the volume name</string>
     <string name="external_open">Open with external app</string>
     <string name="open_in_another_app">Open in another app</string>
@@ -55,7 +54,7 @@
     <string name="rename_failed">Failed to rename %s</string>
     <string name="sort_order">Sort order:</string>
     <string name="change_password_failed">Operation failed. Please check your old password.</string>
-    <string name="share_menu_label">Encrypt with DroidFS</string>
+    <string name="share_menu_label">Encrypt with QLatch</string>
     <string name="share_intent_parsing_failed">Failed to handle the share request.</string>
     <string name="listdir_null_error_msg">Unable to access this directory</string>
     <string name="fingerprint_save_checkbox_text">Save password hash using fingerprint</string>
@@ -67,7 +66,7 @@
     <string name="hash_storage_reset">Hash storage successfully reset</string>
     <string name="encrypt_action_description">Encrypting and saving password hash.</string>
     <string name="decrypt_action_description">Decrypting password hash.</string>
-    <string name="title_activity_settings">DroidFS Settings</string>
+    <string name="title_activity_settings">QLatch Settings</string>
     <string name="explorer">Explorer</string>
     <string name="settings_title_sort_order">Default sort order</string>
     <string name="usf_decrypt">Allow exporting/decrypting files</string>
@@ -79,7 +78,7 @@
     <string name="unsafe_features">Unsafe Features</string>
     <string name="manage_unsafe_features">Manage unsafe features</string>
     <string name="manage_unsafe_features_summary">Enable/Disable unsafe features</string>
-    <string name="usf_home_warning_msg">DroidFS aims to be as secure as possible. However, security often involves lack of comfort. This is why DroidFS offers you additional unsafe features that you can enable and disable according to your needs.\n\nWarning: these features can be UNSAFE. Do not use them unless you know exactly what you are doing. It is highly recommended to read the documentation before enabling them.</string>
+    <string name="usf_home_warning_msg">QLatch aims to be as secure as possible. However, security often involves lack of comfort. This is why QLatch offers you additional unsafe features that you can enable and disable according to your needs.\n\nWarning: these features can be UNSAFE. Do not use them unless you know exactly what you are doing. It is highly recommended to read the documentation before enabling them.</string>
     <string name="see_unsafe_features">See unsafe features</string>
     <string name="open_as">Open as</string>
     <string name="image">Image</string>
@@ -103,11 +102,6 @@
     <string name="loading_msg_open">Opening volume…</string>
     <string name="loading_msg_export">Exporting files…</string>
     <string name="query_cursor_null_error_msg">Unable to access this file</string>
-    <string name="about">About</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">The DroidFS repository on GitHub. Source code, documentation, bug tracker…</string>
-    <string name="tangled">Tangled</string>
-    <string name="tangled_summary">The DroidFS repository on Tangled. Unlike GitHub, Tangled is federated and fully free software. Source code, documentation, bug tracker…</string>
     <string name="share">Share</string>
     <string name="decrypt_files">Export/Decrypt</string>
     <string name="copy_failed">Copy of %s failed.</string>
@@ -127,9 +121,9 @@
     <string name="move_success">Move successful !</string>
     <string name="enter_timer_duration">Enter the timer duration (in s)</string>
     <string name="path_error">Failed to retrieve the selected path.</string>
-    <string name="create_cant_write_error_msg">DroidFS doesn\'t have write access to this path. Please try another location.</string>
-    <string name="add_cant_write_warning">DroidFS doesn\'t have write access to this path. Adding volume with read-only access.</string>
-    <string name="sdcard_error_header">DroidFS can only write to removable SD cards under:</string>
+    <string name="create_cant_write_error_msg">QLatch doesn\'t have write access to this path. Please try another location.</string>
+    <string name="add_cant_write_warning">QLatch doesn\'t have write access to this path. Adding volume with read-only access.</string>
+    <string name="sdcard_error_header">QLatch can only write to removable SD cards under:</string>
     <string name="sdcard_error_add_footer">Adding volume with read-only access.</string>
     <string name="sdcard_error_create_footer">Please use a subdirectory of this path or internal storage.</string>
     <string name="slideshow_stopped">Slideshow stopped</string>
@@ -138,7 +132,6 @@
     <string name="image_saved_successfully">Image changes successfully saved.</string>
     <string name="file_write_failed">Failed to write the file.</string>
     <string name="error_not_a_volume">Encrypted volume not recognized. Please check the selected path.</string>
-    <string name="version">Version</string>
     <string name="error_cipher_null">Error cipher is null</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">It looks like you have added a new fingerprint. Saved passwords hash have become unusable.</string>
@@ -147,7 +140,7 @@
     <string name="error_retrieving_filename">Unable to retrieve file name for URI: %s</string>
     <string name="hidden_volume">Hidden volume</string>
     <string name="error_slash_in_name">Volume name cannot contain slashes</string>
-    <string name="hidden_volume_warning">Hidden volumes are stored in the app\'s internal storage. Other apps can\'t see these volumes without root access. However, if you uninstall DroidFS or clear the app\'s data, all your hidden volumes will be LOST. Be sure to make backups !</string>
+    <string name="hidden_volume_warning">Hidden volumes are stored in the app\'s internal storage. Other apps can\'t see these volumes without root access. However, if you uninstall QLatch or clear the app\'s data, all your hidden volumes will be LOST. Be sure to make backups !</string>
     <string name="camera_perm_needed">Camera permission is needed to take photo.</string>
     <string name="choose_resolution">Choose a resolution</string>
     <string name="file_operations">File Operations</string>
@@ -191,11 +184,9 @@
     <string name="delete_hidden_volume_question">%s is hidden, do you just want to forget the path of the volume or also DELETE all its CONTENT?</string>
     <string name="forget_only">Forget only</string>
     <string name="delete_volume">Delete volume</string>
-    <string name="hidden_volume_description">Store the volume in the DroidFS internal storage</string>
+    <string name="hidden_volume_description">Store the volume in the QLatch internal storage</string>
     <string name="error_is_file">Error: file exists</string>
-    <string name="volume_path_label">Select the path to the volume:</string>
     <string name="volume_name_label">Enter the name of the volume:</string>
-    <string name="volume_path_hint">Volume path</string>
     <string name="volume_name_hint">Volume name</string>
     <string name="password_label">Enter the volume password:</string>
     <string name="password_confirmation_label">Repeat the password:</string>
@@ -246,9 +237,7 @@
     <string name="volume_type_inaccessible">(%s, inaccessible)</string>
     <string name="io_error">I/O Error.</string>
     <string name="use_fingerprint">Use fingerprint instead of current password</string>
-    <string name="remember_volume">Remember volume</string>
     <string name="open_volume">Open volume</string>
-    <string name="choose_existing_volume">Please choose an existing volume</string>
     <string name="volume_unlocked">Volume unlocked</string>
     <string name="lock_volume">Lock volume</string>
     <string name="lock">Lock</string>
@@ -279,8 +268,8 @@
     <string name="export_method_summary">File export method. Used for sharing, external opening and accessing exposed files.</string>
     <string name="debug">Debug</string>
     <string name="logcat">Logcat</string>
-    <string name="logcat_summary">View the DroidFS logcat</string>
-    <string name="logcat_title">DroidFS Logcat</string>
+    <string name="logcat_summary">View the QLatch logcat</string>
+    <string name="logcat_title">QLatch Logcat</string>
     <string name="logcat_saved">Logcat saved</string>
     <string name="later">Later</string>
     <string name="notification_denied_msg">Notification permission has been denied. Background file operations won\'t be visible. You can change this in the app\'s permission settings.</string>
@@ -294,8 +283,6 @@
     <string name="lock_on_screen_lock">Lock volumes when the screen is locked</string>
     <string name="gocryptfs_details">Fast, but doesn\'t hide file sizes and directory structure</string>
     <string name="cryfs_details">Slower, but protects metadata and prevents replacement attacks</string>
-    <string name="or">or</string>
-    <string name="enter_volume_path">Enter volume path</string>
     <string name="more_options">More options</string>
     <string name="take_photos_repeatedly">Take photos repeatedly</string>
     <string name="choose_quality">Choose quality:</string>
@@ -399,14 +386,14 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="keep_originals">Keep originals</string>
     <string name="originals_deleted">Original folder deleted</string>
     <string name="originals_delete_failed">Could not delete some original files</string>
-    <string name="encrypt_folder_partial_error">Failed to encrypt "%s". Your original folder was kept untouched.</string>
+    <string name="encrypt_folder_partial_error">Failed to encrypt \"%s\". Your original folder was kept untouched.</string>
     <string name="encrypt_folder_cancelled">Encryption was cancelled: %1$d of %2$d file(s) were encrypted. The new volume may be incomplete. The original folder was kept untouched.</string>
     <string name="encrypt_folder_service_unavailable">The background file service is not ready yet. The encrypted volume was created, but the files were NOT imported. Open the volume and import the folder manually.</string>
     <string name="encrypt_folder_no_space">Not enough free space to encrypt this folder: about %1$s is needed, but only %2$s is available. Free up some space and try again.</string>
     <string name="decrypt_entire_volume">Decrypt entire volume…</string>
     <string name="decrypt_warning_title">Save without encryption?</string>
     <string name="decrypt_selected_warning_msg">The selected %d item(s) will be decrypted and saved to a regular folder on your device WITHOUT encryption. Other apps will be able to read them. Continue?</string>
-    <string name="decrypt_volume_warning_msg">All files and folders from volume "%s" will be decrypted and saved to a regular folder on your device WITHOUT encryption. Continue?</string>
+    <string name="decrypt_volume_warning_msg">All files and folders from volume \"%s\" will be decrypted and saved to a regular folder on your device WITHOUT encryption. Continue?</string>
     <string name="decrypt_continue">Decrypt &amp; choose folder</string>
     <string name="success_export_volume">Volume decrypted and exported!</string>
     <string name="action_bar_import_folder">Import dir</string>
@@ -417,15 +404,109 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="viewer_next_file">Next file</string>
 
     <!-- External file manager deep-link unlock -->
-    <string name="open_volume_intent_label">Unlock volume in DroidFS</string>
+    <string name="open_volume_intent_label">Unlock volume in QLatch</string>
     <string name="intent_volume_found_title">Volume found</string>
-    <string name="intent_volume_remember_msg">Encrypted volume "%s" is not yet in your DroidFS volume list. Add it to the list?</string>
+    <string name="intent_volume_remember_msg">Encrypted volume \"%s\" is not yet in your QLatch volume list. Add it to the list?</string>
     <string name="intent_volume_save_and_open">Add &amp; open</string>
     <string name="intent_volume_open_once">Open once</string>
     <string name="volume_save_error">Could not save the volume</string>
-    <string name="intent_volume_not_found">Could not locate a DroidFS encrypted volume for this file. Open the volume folder inside DroidFS or create a .droidfs marker file.</string>
-    <string name="create_volume_marker">Create quick-open marker (.droidfs)</string>
-    <string name="volume_marker_created">Marker "%s" created inside the volume folder. Tap it in any file manager to unlock this volume.</string>
+    <string name="intent_volume_not_found">Could not locate a QLatch encrypted volume for this file. Open the volume folder inside QLatch or create a .qlatch marker file.</string>
+    <string name="create_volume_marker">Create quick-open marker (.qlatch)</string>
+    <string name="volume_marker_created">Marker \"%s\" created inside the volume folder. Tap it in any file manager to unlock this volume.</string>
     <string name="volume_marker_failed">Failed to create marker file</string>
+
+    <!-- "+" menu: clear separation of actions -->
+    <string name="action_select_volume">Select volume</string>
+    <string name="action_select_volume_desc">Open an existing encrypted volume. It is always added to the volume list.</string>
+    <string name="action_select_folder">Select folder</string>
+    <string name="action_select_folder_desc">An existing volume, or a folder to encrypt into a new volume.</string>
+    <string name="action_select_file">Select file</string>
+    <string name="action_select_file_desc">Encrypt a single file into a volume and send it as a ZIP.</string>
+    <string name="action_hidden_volume">Hidden volume</string>
+    <string name="action_hidden_volume_desc">Create a new volume inside the QLatch internal storage.</string>
+
+    <!-- Select volume -->
+    <string name="select_volume_explanation">Choose a folder that is already an encrypted volume (gocryptfs or CryFS). It will be added to your volume list and opened. Volumes stay in the list after an app restart.</string>
+    <string name="select_volume_explanation_pick">Choose an encrypted volume to pick the file from.</string>
+    <string name="pick_volume_folder">Choose volume folder</string>
+    <string name="not_a_volume_error">This folder is not an encrypted volume. To encrypt a regular folder, use \"Select folder\".</string>
+    <string name="volume_not_accessible">This location can\'t be read. Make sure storage permissions are granted.</string>
+    <string name="volume_type_and_state">%1$s · %2$s</string>
+    <string name="volume_state_in_list">already in your list</string>
+    <string name="volume_state_not_in_list">not in the list yet</string>
+    <string name="add_and_open">Add &amp; open</string>
+    <string name="hidden_volumes_found">Hidden volumes found on this device:</string>
+    <string name="hidden_volume_type">Hidden volume · %s</string>
+    <string name="path_resolve_failed">Could not resolve the selected path. Pick a folder from the device storage (not from a cloud provider).</string>
+
+    <!-- Select folder -->
+    <string name="select_folder_explanation">Choose any folder: an existing encrypted volume will be added to the list, an empty folder will become a new volume, and a folder with files will be encrypted into a new volume.</string>
+    <string name="folder_empty_info">The folder is empty. A new encrypted volume will be created inside it.</string>
+    <string name="create_volume_here">Create volume here</string>
+    <string name="folder_with_files_info">Contains %1$d file(s). They can be encrypted into the new volume \"%2$s\".</string>
+    <string name="encrypt_into_new_volume">Encrypt into new volume</string>
+    <string name="folder_encrypt_no_writable_parent">The parent folder is not writable, so a new encrypted volume can\'t be created next to it.</string>
+
+    <!-- Select file -->
+    <string name="select_file_explanation">Choose a file: files that belong to an encrypted volume open that volume, received volume archives can be unpacked, and any other file can be encrypted into a new volume with a password.</string>
+    <string name="pick_file">Choose file</string>
+    <string name="file_belongs_to_volume">This file belongs to an encrypted volume (%1$s, %2$s)</string>
+    <string name="file_size_info">Size: %s</string>
+    <string name="file_name_unknown">Could not determine the file name.</string>
+    <string name="file_path_unknown">The real location of this file is unknown: it can only be encrypted into a hidden volume.</string>
+    <string name="zip_options_label">What to do with this archive?</string>
+    <string name="zip_option_unpack">Unpack and open as volume</string>
+    <string name="zip_option_unpack_details">For archives received from another QLatch user. Enter the same password to open it.</string>
+    <string name="zip_option_encrypt">Encrypt as a new volume</string>
+    <string name="zip_option_encrypt_details">Store the archive inside a new encrypted volume.</string>
+    <string name="zip_path_unknown">The real location of this archive is unknown, so it can\'t be unpacked here.</string>
+    <string name="action_continue">Continue</string>
+    <string name="unpacking_zip">Unpacking archive…</string>
+    <string name="zip_not_a_volume">No encrypted volume was found inside the archive. The unpacked files were kept in \"%s\".</string>
+    <string name="file_destination_label">Where to store the encrypted volume?</string>
+    <string name="destination_hidden_volume">Hidden volume</string>
+    <string name="destination_hidden_volume_details">Inside the QLatch internal storage. Invisible to other apps.</string>
+    <string name="destination_next_to_file">Next to the original file</string>
+    <string name="destination_next_to_file_details">A folder with the same name and the \"_encrypted\" suffix.</string>
+    <string name="encrypt_file">Encrypt file</string>
+    <string name="file_encrypted_done_title">File encrypted</string>
+    <string name="file_encrypted_delete_source_msg">\"%1$s\" was encrypted into the volume \"%2$s\".\n\nDelete the original file?</string>
+    <string name="encrypt_file_cancelled">Encryption was cancelled. The new volume may be incomplete.</string>
+    <string name="send_volume_title">Send to another user?</string>
+    <string name="send_volume_msg">You can send the volume \"%s\" as a ZIP archive via any messenger. The recipient unpacks the archive, opens the folder in QLatch (\"+\" → \"Select folder\") and enters this same password.</string>
+    <string name="send_volume_zip">Send ZIP archive</string>
+    <string name="send_volume_zip_failed">Failed to prepare the ZIP archive.</string>
+    <string name="not_now">Not now</string>
+
+    <!-- Hidden volume -->
+    <string name="hidden_volume_explanation">A hidden volume is stored in the internal memory of QLatch: other apps can\'t see it. It will always appear in the volume list, where you can also remove it later.</string>
+    <string name="hidden_volume_directory_exists">A hidden volume with this name already exists on the device.</string>
+
+    <!-- Self-update -->
+    <string name="updates_category">Updates</string>
+    <string name="check_updates_now">Check for updates</string>
+    <string name="check_updates_now_summary">Compare with the latest GitHub release</string>
+    <string name="auto_check_updates">Check on app start</string>
+    <string name="auto_check_updates_summary">Once a day, show a dialog if a newer version is available</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="update_repo_not_configured">Set your GitHub owner and repository in UpdateConfig.kt.</string>
+    <string name="update_check_failed">Could not check for updates: %s</string>
+    <string name="up_to_date">You are using the latest version (%1$s).</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available. Current version: %2$s (build %3$d).</string>
+    <string name="download_and_install">Download and install</string>
+    <string name="update_no_apk_asset">The latest release has no APK file attached.</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_download_starting">Starting download…</string>
+    <string name="update_download_progress">%1$d%% (%2$s / %3$s)</string>
+    <string name="update_downloaded_size">Downloaded %1$s</string>
+    <string name="update_download_failed">Download failed: %s</string>
+    <string name="update_install_permission_title">Allow installing updates</string>
+    <string name="update_install_permission_message">Android requires permission to install apps from QLatch. Enable it in settings, then return to QLatch.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="update_install_ready_title">Ready to install</string>
+    <string name="update_install_ready_message">The update has been downloaded. Open the system installer?</string>
+    <string name="install">Install</string>
+    <string name="update_install_failed">Could not open the installer: %s</string>
 
 </resources>

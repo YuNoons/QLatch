@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(DroidFS)
+project(QLatch)
 
 option(GOCRYPTFS "build libgocryptfs" ON)
 option(CRYFS "build libcryfs" ON)

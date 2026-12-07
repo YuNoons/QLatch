@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">Criar um volume</string>
     <string name="open">Abrir</string>
     <string name="create">Criar</string>
@@ -29,7 +29,7 @@
     <string name="open_volume_failed">Não foi possível abrir</string>
     <string name="share_chooser">Compartilhar arquivo</string>
     <string name="storage_perm_denied">Permissão do armazenamento negada</string>
-    <string name="storage_perm_denied_msg">DroidFS não pode funcionar sem permissão ao armazenamento.</string>
+    <string name="storage_perm_denied_msg">QLatch não pode funcionar sem permissão ao armazenamento.</string>
     <string name="get_size_failed">Falha na recuperação do tamanho do arquivo.</string>
     <string name="parent_folder">Pasta principal</string>
     <string name="empty_volume_path">Por favor, digite a localização do volume</string>
@@ -52,7 +52,7 @@
     <string name="rename_failed">Falha ao renomear %s</string>
     <string name="sort_order">Tipo de classificação:</string>
     <string name="change_password_failed">A operação falhou. Por favor, verifique sua senha antiga.</string>
-    <string name="share_menu_label">Criptografar via DroidFS</string>
+    <string name="share_menu_label">Criptografar via QLatch</string>
     <string name="share_intent_parsing_failed">Falha ao processar o intento de compartilhamento.</string>
     <string name="listdir_null_error_msg">Não foi possível acessar a pasta</string>
     <string name="fingerprint_save_checkbox_text">Salvar o hash da senha usando impressão digital</string>
@@ -64,7 +64,7 @@
     <string name="hash_storage_reset">O hash do armazenamento foi resetado com sucesso</string>
     <string name="encrypt_action_description">Criptografando e salvando o hash da senha.</string>
     <string name="decrypt_action_description">Descriptografando o hash da senha.</string>
-    <string name="title_activity_settings">Configurações do DroidFS</string>
+    <string name="title_activity_settings">Configurações do QLatch</string>
     <string name="explorer">Navegador</string>
     <string name="settings_title_sort_order">Padrão de classificação</string>
     <string name="usf_decrypt">Permitir a exportação/descriptação de arquivos</string>
@@ -76,7 +76,7 @@
     <string name="unsafe_features">Opções perigosas</string>
     <string name="manage_unsafe_features">Gerenciar opções perigosas</string>
     <string name="manage_unsafe_features_summary">Alternar opções perigosas</string>
-    <string name="usf_home_warning_msg">DroidFS tenta ser o mais seguro possível. No entanto, a segurança muitas vezes resulta em falta de conforto. Por isso o DroidFS oferece opções adicionais que você pode alternar de acordo com as suas necessidades.\n\nAviso: estas opções podem ser PERIGOSAS. Não as utilize a menos que você saiba o que está fazendo. É altamente recomendável ler a documentação antes de ativá-las.</string>
+    <string name="usf_home_warning_msg">QLatch tenta ser o mais seguro possível. No entanto, a segurança muitas vezes resulta em falta de conforto. Por isso o QLatch oferece opções adicionais que você pode alternar de acordo com as suas necessidades.\n\nAviso: estas opções podem ser PERIGOSAS. Não as utilize a menos que você saiba o que está fazendo. É altamente recomendável ler a documentação antes de ativá-las.</string>
     <string name="see_unsafe_features">Ver opções perigosas</string>
     <string name="open_as">Abrir como</string>
     <string name="image">Imagem</string>
@@ -102,7 +102,7 @@
     <string name="query_cursor_null_error_msg">Não foi possível acessar este arquivo</string>
     <string name="about">Sobre</string>
     <string name="github">GitHub</string>
-    <string name="github_summary">O repositório do DroidFS no GitHub. Código-fonte, documentação, rastreador de falhas…</string>
+    <string name="github_summary">O repositório do QLatch no GitHub. Código-fonte, documentação, rastreador de falhas…</string>
     <string name="share">Compartilhar</string>
     <string name="decrypt_files">Exportar/Descriptografar</string>
     <string name="copy_failed">Falha ao copiar o %s .</string>
@@ -120,8 +120,8 @@
     <string name="move_success">Transferência bem sucedida!</string>
     <string name="enter_timer_duration">Definir a duração do tempo (em s)</string>
     <string name="path_error">Falha ao carregar a localização selecionada.</string>
-    <string name="create_cant_write_error_msg">DroidFS não pode salvar neste local. Por favor, tente algum outro.</string>
-    <string name="sdcard_error_header">DroidFS só pode escrever em memórias SD removíveis sob:</string>
+    <string name="create_cant_write_error_msg">QLatch não pode salvar neste local. Por favor, tente algum outro.</string>
+    <string name="sdcard_error_header">QLatch só pode escrever em memórias SD removíveis sob:</string>
     <string name="slideshow_stopped">Apresentação parou</string>
     <string name="slideshow_started">Apresentação começou</string>
     <string name="ask_save_img_rotated">A imagem foi alternada. Você deseja salvar estas mudanças e substituir a imagem original?</string>
@@ -136,7 +136,7 @@
     <string name="error_retrieving_filename">Não foi possível recuperar o nome do arquivo para o URI: %s</string>
     <string name="hidden_volume">Volume oculto</string>
     <string name="error_slash_in_name">O nome do volume não pode conter barras</string>
-    <string name="hidden_volume_warning">Os volumes ocultos são salvos no armazenamento interno do app. Outros apps não podem ver estes volumes a menos que tem acesso root. Entretanto, se você desinstalar o DroidFS ou limpar os dados do app, todos os seus volumes ocultos serão PERDIDOS. Certifique-se de fazer os backups!</string>
+    <string name="hidden_volume_warning">Os volumes ocultos são salvos no armazenamento interno do app. Outros apps não podem ver estes volumes a menos que tem acesso root. Entretanto, se você desinstalar o QLatch ou limpar os dados do app, todos os seus volumes ocultos serão PERDIDOS. Certifique-se de fazer os backups!</string>
     <string name="camera_perm_needed">É necessária a permissão da câmera para tirar uma foto.</string>
     <string name="choose_resolution">Escolha uma resolução</string>
     <string name="file_operations">Operações de arquivos</string>
@@ -174,7 +174,7 @@
     <string name="delete_hidden_volume_question">%s está oculto, você só quer abandonar o caminho do volume ou também REMOVER todo o seu CONTEÚDO?</string>
     <string name="forget_only">Somente abandonar</string>
     <string name="delete_volume">Remover o volume</string>
-    <string name="hidden_volume_description">Manter o volume no armazenamento interno do DroidFS</string>
+    <string name="hidden_volume_description">Manter o volume no armazenamento interno do QLatch</string>
     <string name="error_is_file">Erro: arquivo existe</string>
     <string name="volume_path_label">Selecione o caminho do volume:</string>
     <string name="volume_name_label">Digite o nome do volume:</string>

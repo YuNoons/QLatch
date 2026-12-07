@@ -65,7 +65,7 @@ class LogcatActivity: BaseActivity() {
                 true
             }
             R.id.save -> {
-                saveAs.launch("DroidFS_${dateFormat.format(Date())}.log")
+                saveAs.launch("QLatch_${dateFormat.format(Date())}.log")
                 true
             }
             else -> super.onOptionsItemSelected(item)

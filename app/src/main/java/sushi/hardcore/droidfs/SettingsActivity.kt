@@ -41,6 +41,11 @@ class SettingsActivity : BaseActivity() {
             .commit()
     }
 
+    override fun onResume() {
+        super.onResume()
+        UpdateManager.installPendingIfAllowed(this)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             android.R.id.home -> {
@@ -124,6 +129,12 @@ class SettingsActivity : BaseActivity() {
                     }
                     true
                 }
+            }
+
+            // GitHub self-update
+            findPreference<Preference>("check_updates_now")?.setOnPreferenceClickListener {
+                UpdateManager.checkForUpdates(requireActivity() as BaseActivity, manual = true)
+                true
             }
 
             // Explorer preferences

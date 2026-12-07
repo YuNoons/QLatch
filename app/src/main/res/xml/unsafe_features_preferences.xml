@@ -2,19 +2,6 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <PreferenceCategory android:title="@string/about">
-
-        <Preference
-            android:icon="@drawable/icon_notes"
-            android:summary="@string/usf_read_doc"
-            android:title="@string/usf_doc">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://tangled.org/cipherd.arkensys.dedyn.io/DroidFS#unsafe-features" />
-        </Preference>
-
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="@string/ux">
 
         <SwitchPreferenceCompat

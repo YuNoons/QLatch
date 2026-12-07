@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">创建加密卷</string>
     <string name="open">打开</string>
     <string name="create">创建</string>
@@ -31,7 +31,7 @@
     <string name="open_volume_failed">打开失败</string>
     <string name="share_chooser">分享文件</string>
     <string name="storage_perm_denied">存储空间权限被拒绝</string>
-    <string name="storage_perm_denied_msg">没有存储权限时DroidFS无法工作</string>
+    <string name="storage_perm_denied_msg">没有存储权限时QLatch无法工作</string>
     <string name="get_size_failed">无法获取文件的大小</string>
     <string name="parent_folder">上一级文件夹</string>
     <string name="empty_volume_path">输入卷的路径</string>
@@ -54,7 +54,7 @@
     <string name="rename_failed">无法重命名: %s</string>
     <string name="sort_order">排序方法:</string>
     <string name="change_password_failed">操作失败，请检查你的旧密码</string>
-    <string name="share_menu_label">使用DroidFS加密</string>
+    <string name="share_menu_label">使用QLatch加密</string>
     <string name="share_intent_parsing_failed">处理分享请求失败</string>
     <string name="listdir_null_error_msg">无法访问这个文件夹</string>
     <string name="fingerprint_save_checkbox_text">使用指纹存储</string>
@@ -66,7 +66,7 @@
     <string name="hash_storage_reset">哈希存储已经成功重置</string>
     <string name="encrypt_action_description">正在加密并保存密码哈希</string>
     <string name="decrypt_action_description">正在解密密码哈希</string>
-    <string name="title_activity_settings">DroidFS设置</string>
+    <string name="title_activity_settings">QLatch设置</string>
     <string name="explorer">浏览</string>
     <string name="settings_title_sort_order">默认排序方法</string>
     <string name="usf_decrypt">允许导出文件</string>
@@ -78,7 +78,7 @@
     <string name="unsafe_features">以下功能会降低安全性</string>
     <string name="manage_unsafe_features">管理非安全功能</string>
     <string name="manage_unsafe_features_summary">打开/关闭非安全功能</string>
-    <string name="usf_home_warning_msg">DroidFS会尽可能保证安全。但高度安全往往伴随着不便。这也是DroidFS允许你按照习惯打开/关闭非安全功能的原因。\n\n警告：这些功能会 降 低 安 全 性。在不清楚风险的情况下尽量不要使用。高度建议在启用这些功能之前阅读相关文档</string>
+    <string name="usf_home_warning_msg">QLatch会尽可能保证安全。但高度安全往往伴随着不便。这也是QLatch允许你按照习惯打开/关闭非安全功能的原因。\n\n警告：这些功能会 降 低 安 全 性。在不清楚风险的情况下尽量不要使用。高度建议在启用这些功能之前阅读相关文档</string>
     <string name="see_unsafe_features">查看非安全功能</string>
     <string name="open_as">打开为</string>
     <string name="image">图像</string>
@@ -104,7 +104,7 @@
     <string name="query_cursor_null_error_msg">无法访问文件</string>
     <string name="about">关于</string>
     <string name="github">Github</string>
-    <string name="github_summary">DroidFS在Github上的仓库。存有源码，文档以及BUG追踪等</string>
+    <string name="github_summary">QLatch在Github上的仓库。存有源码，文档以及BUG追踪等</string>
     <string name="share">分享</string>
     <string name="decrypt_files">导出</string>
     <string name="copy_failed">复制%s失败</string>
@@ -122,9 +122,9 @@
     <string name="move_success">移动成功</string>
     <string name="enter_timer_duration">输入持续时间(单位: 秒)</string>
     <string name="path_error">检索所选路径失败</string>
-    <string name="create_cant_write_error_msg">DroidFS对于该路径并无写入权限，换一个吧</string>
-    <string name="add_cant_write_warning">DroidFS对于该路径并无写入权限，将会以只读方式添加卷</string>
-    <string name="sdcard_error_header">DroidFS仅对可移动存储的如下路径有写入权限:</string>
+    <string name="create_cant_write_error_msg">QLatch对于该路径并无写入权限，换一个吧</string>
+    <string name="add_cant_write_warning">QLatch对于该路径并无写入权限，将会以只读方式添加卷</string>
+    <string name="sdcard_error_header">QLatch仅对可移动存储的如下路径有写入权限:</string>
     <string name="sdcard_error_add_footer">以只读方式添加卷</string>
     <string name="sdcard_error_create_footer">请在该路径下使用或者使用内置存储</string>
     <string name="slideshow_stopped">停止幻灯片放映</string>
@@ -142,7 +142,7 @@
     <string name="error_retrieving_filename">通过URI检索文件失败: %s</string>
     <string name="hidden_volume">隐藏卷</string>
     <string name="error_slash_in_name">卷名不应当包含斜杠</string>
-    <string name="hidden_volume_warning">隐藏卷存放在DroidFS的私有文件夹内，其他应用在没有Root权限的情况下无法读取隐藏卷。如果你卸载DroidFS或者在应用管理器中清除了DroidFS的数据，隐藏卷内的文件会全部消失。请提前做好备份！</string>
+    <string name="hidden_volume_warning">隐藏卷存放在QLatch的私有文件夹内，其他应用在没有Root权限的情况下无法读取隐藏卷。如果你卸载QLatch或者在应用管理器中清除了QLatch的数据，隐藏卷内的文件会全部消失。请提前做好备份！</string>
     <string name="camera_perm_needed">照相需要授予相机权限</string>
     <string name="choose_resolution">选择分辨率</string>
     <string name="file_operations">文件操作</string>
@@ -181,10 +181,10 @@
     <string name="remove_fingerprint">移除指纹验证</string>
     <string name="unrecoverable_key_exception_msg">%s. 无法加载加密密钥</string>
     <string name="unrecoverable_key_exception">UnrecoverableKeyException</string>
-    <string name="delete_hidden_volume_question">%s 是隐藏的，你希望DroidFS暂时不在UI上显示该卷的入口还是希望DroidFS删除卷内的文件?</string>
+    <string name="delete_hidden_volume_question">%s 是隐藏的，你希望QLatch暂时不在UI上显示该卷的入口还是希望QLatch删除卷内的文件?</string>
     <string name="forget_only">仅删除UI上的入口</string>
     <string name="delete_volume">删除卷</string>
-    <string name="hidden_volume_description">在DroidFS的私有文件夹中存放该卷</string>
+    <string name="hidden_volume_description">在QLatch的私有文件夹中存放该卷</string>
     <string name="error_is_file">出错: 文件已存在</string>
     <string name="volume_path_label">选择加密卷的路径:</string>
     <string name="volume_name_label">输入卷的名称:</string>
@@ -223,7 +223,7 @@
     <string name="multiple_files">%d个文件</string>
     <string name="one_folder">文件夹</string>
     <string name="multiple_folders">%d个文件夹</string>
-    <string name="default_open">启动DroidFS时自动打开卷</string>
+    <string name="default_open">启动QLatch时自动打开卷</string>
     <string name="remove_default_open">不要默认打开</string>
     <string name="elements_selected">已选 %d/%d</string>
     <string name="pin_passwords_title">数字键盘布局</string>
@@ -247,7 +247,7 @@
     <string name="lock">锁定</string>
     <string name="ux">用户体验</string>
     <string name="theme_color">主题色</string>
-    <string name="theme_color_summary">更改DroidFS用户界面主题色</string>
+    <string name="theme_color_summary">更改QLatch用户界面主题色</string>
     <string name="black_theme">黑色主题</string>
     <string name="password_fallback">返回密码验证</string>
     <string name="password_fallback_summary">当指纹验证取消时自动弹出密码验证</string>

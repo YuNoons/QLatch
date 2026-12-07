@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature
         android:name="android.hardware.fingerprint"
@@ -42,9 +44,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-            <!-- Open volume directly by tapping gocryptfs.conf, cryfs.config, or *.droidfs in a file manager.
+            <!-- Open volume directly by tapping gocryptfs.conf, cryfs.config, or *.qlatch in a file manager.
                  Only path-restricted VIEW intents are claimed: a generic mime filter (e.g.
-                 application/octet-stream) would make DroidFS appear for every binary file. -->
+                 application/octet-stream) would make QLatch appear for every binary file. -->
             <intent-filter android:label="@string/open_volume_intent_label">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -54,7 +56,7 @@
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.conf" />
                 <data android:pathPattern=".*\\.config" />
-                <data android:pathPattern=".*\\.droidfs" />
+                <data android:pathPattern=".*\\.qlatch" />
             </intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:label="@string/title_activity_settings"/>
@@ -94,6 +96,17 @@
             <intent-filter>
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
+        </provider>
+
+        <!-- Used to share a volume folder as a ZIP archive ("Select file" transfer scenario) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.file_provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"/>
         </provider>
 
     </application>

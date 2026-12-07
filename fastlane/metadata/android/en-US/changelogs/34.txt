@@ -1,2 +1,0 @@
-- Dependencies updates
-- Fix database upgrade crash

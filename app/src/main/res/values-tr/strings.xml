@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">Birim oluştur</string>
     <string name="open">Aç</string>
     <string name="create">Oluştur</string>
@@ -30,7 +30,7 @@
     <string name="open_volume_failed">Açılamadı</string>
     <string name="share_chooser">Dosyayı paylaş</string>
     <string name="storage_perm_denied">Depolama izni reddedildi</string>
-    <string name="storage_perm_denied_msg">DroidFS, depolama izinleri olmadan çalışamaz.</string>
+    <string name="storage_perm_denied_msg">QLatch, depolama izinleri olmadan çalışamaz.</string>
     <string name="get_size_failed">Dosya boyutu alınamadı.</string>
     <string name="parent_folder">Ana klasör</string>
     <string name="empty_volume_path">Lütfen birim yolunu girin</string>
@@ -53,7 +53,7 @@
     <string name="rename_failed">Yeniden adlandırılamadı: %s</string>
     <string name="sort_order">Sıralama biçimi:</string>
     <string name="change_password_failed">İşlem başarısız oldu. Lütfen eski şifrenizi kontrol edin.</string>
-    <string name="share_menu_label">DroidFS ile şifrele</string>
+    <string name="share_menu_label">QLatch ile şifrele</string>
     <string name="share_intent_parsing_failed">Paylaşım isteği işlenemedi.</string>
     <string name="listdir_null_error_msg">Bu dizine erişilemiyor</string>
     <string name="fingerprint_save_checkbox_text">Parmak izini kullanarak şifre hash değerini kaydedin</string>
@@ -65,7 +65,7 @@
     <string name="hash_storage_reset">Hash depolaması başarıyla sıfırlandı</string>
     <string name="encrypt_action_description">Şifre hash değerini şifreleme ve kaydetme.</string>
     <string name="decrypt_action_description">Şifre hash değeri şifreleniyor.</string>
-    <string name="title_activity_settings">DroidFS ayarları</string>
+    <string name="title_activity_settings">QLatch ayarları</string>
     <string name="explorer">Tarayıcı</string>
     <string name="settings_title_sort_order">Varsayılan sıralama düzeni</string>
     <string name="usf_decrypt">Dosyaların dışa aktarılmasına/şifresinin çözülmesine izin ver</string>
@@ -77,7 +77,7 @@
     <string name="unsafe_features">Güvenli olmayan özellikler</string>
     <string name="manage_unsafe_features">Güvenli olmayan özellikleri yönetin</string>
     <string name="manage_unsafe_features_summary">Güvenli olmayan özellikleri etkinleştirme/devre dışı bırakma</string>
-    <string name="usf_home_warning_msg">DroidFS mümkün olduğunca güvenli olmaya çalışır. Ancak güvenlik çoğu zaman konfor eksikliğini de beraberinde getirir. Bu nedenle DroidFS, ihtiyaçlarınıza göre etkinleştirebileceğiniz/devre dışı bırakabileceğiniz güvenli olmayan ek özellikler sunar.\n\nDikkat: bu özellikler GÜVENLİ OLMAYABİLİR. Ne yaptığınızı tam olarak bilmiyorsanız bunları kullanmayın. Bunları etkinleştirmeden önce belgeleri okumanız önemle tavsiye edilir.</string>
+    <string name="usf_home_warning_msg">QLatch mümkün olduğunca güvenli olmaya çalışır. Ancak güvenlik çoğu zaman konfor eksikliğini de beraberinde getirir. Bu nedenle QLatch, ihtiyaçlarınıza göre etkinleştirebileceğiniz/devre dışı bırakabileceğiniz güvenli olmayan ek özellikler sunar.\n\nDikkat: bu özellikler GÜVENLİ OLMAYABİLİR. Ne yaptığınızı tam olarak bilmiyorsanız bunları kullanmayın. Bunları etkinleştirmeden önce belgeleri okumanız önemle tavsiye edilir.</string>
     <string name="see_unsafe_features">Güvenli olmayan özellikleri görün</string>
     <string name="open_as">Farklı aç</string>
     <string name="image">Resim</string>
@@ -103,7 +103,7 @@
     <string name="query_cursor_null_error_msg">Bu dosyaya erişilemiyor</string>
     <string name="about">Hakkında</string>
     <string name="github">GitHub</string>
-    <string name="github_summary">DroidFS Github deposu. Kaynak kodu, dokümantasyon, hata izleyici…</string>
+    <string name="github_summary">QLatch Github deposu. Kaynak kodu, dokümantasyon, hata izleyici…</string>
     <string name="share">Paylaş</string>
     <string name="decrypt_files">Dışa aktar/Şifre çöz</string>
     <string name="copy_failed">Kopyalanamadı: %s</string>
@@ -121,9 +121,9 @@
     <string name="move_success">Başarıyla taşındı !</string>
     <string name="enter_timer_duration">Zamanlayıcı süresini girin (saniye olarak)</string>
     <string name="path_error">Seçilen yol alınamadı.</string>
-    <string name="create_cant_write_error_msg">DroidFS\'nin bu yola yazma erişimi yok. Lütfen başka bir konum deneyin.</string>
-    <string name="add_cant_write_warning">DroidFS\'nin bu yola yazma erişimi yok. Salt okunur erişimle birim ekleniyor.</string>
-    <string name="sdcard_error_header">DroidFS yalnızca aşağıdaki durumlarda çıkarılabilir SD kartlara yazabilir:</string>
+    <string name="create_cant_write_error_msg">QLatch\'nin bu yola yazma erişimi yok. Lütfen başka bir konum deneyin.</string>
+    <string name="add_cant_write_warning">QLatch\'nin bu yola yazma erişimi yok. Salt okunur erişimle birim ekleniyor.</string>
+    <string name="sdcard_error_header">QLatch yalnızca aşağıdaki durumlarda çıkarılabilir SD kartlara yazabilir:</string>
     <string name="sdcard_error_add_footer">Salt okunur erişimle birim ekleme.</string>
     <string name="sdcard_error_create_footer">Lütfen bu yolun bir alt dizinini veya dahili depolamayı kullanın.</string>
     <string name="slideshow_stopped">Slayt gösterisi durduruldu</string>
@@ -141,7 +141,7 @@
     <string name="error_retrieving_filename">Şu URI için dosya adı alınamıyor: %s</string>
     <string name="hidden_volume">Gizli birim</string>
     <string name="error_slash_in_name">Birim adı eğik çizgi sembolü içeremez</string>
-    <string name="hidden_volume_warning">Gizli birimler uygulamanın dahili deposunda saklanır. Diğer uygulamalar bu birimleri root erişimi olmadan göremez. Ancak DroidFS\'yi kaldırırsanız veya uygulamanın verilerini temizlerseniz tüm gizli birimleriniz KAYBOLACAKTIR. Yedekleme yaptığınızdan emin olun !</string>
+    <string name="hidden_volume_warning">Gizli birimler uygulamanın dahili deposunda saklanır. Diğer uygulamalar bu birimleri root erişimi olmadan göremez. Ancak QLatch\'yi kaldırırsanız veya uygulamanın verilerini temizlerseniz tüm gizli birimleriniz KAYBOLACAKTIR. Yedekleme yaptığınızdan emin olun !</string>
     <string name="camera_perm_needed">Fotoğraf çekebilmek için kamera izni gerekiyor.</string>
     <string name="choose_resolution">Bir çözünürlük seçin</string>
     <string name="file_operations">Dosya işlemleri</string>
@@ -183,7 +183,7 @@
     <string name="delete_hidden_volume_question">%s gizli, sadece birimin yolunu unutmak mı yoksa tüm İÇERİĞİNİ SİLMEK mi istiyorsunuz?</string>
     <string name="forget_only">Sadece unut</string>
     <string name="delete_volume">Birimi sil</string>
-    <string name="hidden_volume_description">Birimi DroidFS dahili deposunda saklayın</string>
+    <string name="hidden_volume_description">Birimi QLatch dahili deposunda saklayın</string>
     <string name="error_is_file">Hata: dosya zaten mevcut</string>
     <string name="volume_path_label">Birimin yolunu seçin:</string>
     <string name="volume_name_label">Birimin adını girin:</string>
@@ -270,6 +270,6 @@
     <string name="export_method">Dışa aktarma yöntemi</string>
     <string name="export_method_summary">Dosya dışa aktarma yöntemi. Açıkta kalan dosyaları paylaşmak, harici olarak açmak ve bunlara erişmek için kullanılır.</string>
     <string name="debug">Debug</string>
-    <string name="logcat_title">DroidFS Logcat</string>
+    <string name="logcat_title">QLatch Logcat</string>
     <string name="logcat_saved">Logcat kaydedildi</string>
 </resources>

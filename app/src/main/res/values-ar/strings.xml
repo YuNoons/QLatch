@@ -1,5 +1,5 @@
 <resources>sort_order
-    <string name="app_name">DroidFS</string>
+    <string name="app_name">QLatch</string>
     <string name="create_volume">إنشاء مجلد مشفر</string>
     <string name="open">فتح</string>
     <string name="create">إنشاء</string>
@@ -29,7 +29,7 @@
     <string name="open_volume_failed">عملية الفتح قد فشلت</string>
     <string name="share_chooser">مشاركة ملف</string>
     <string name="storage_perm_denied">إن صلاحية التخزين مرفوضة</string>
-    <string name="storage_perm_denied_msg">إن DroidFS لا يمكنه العمل بدون صلاحبات التخزين.</string>
+    <string name="storage_perm_denied_msg">إن QLatch لا يمكنه العمل بدون صلاحبات التخزين.</string>
     <string name="get_size_failed">لقد فشلت عملية استرداد حجم الملف.</string>
     <string name="parent_folder">المجلد الأصلي</string>
     <string name="empty_volume_path">رجاءاً أدخل مسار المجلد المشفر</string>
@@ -52,7 +52,7 @@
     <string name="rename_failed">لفد فشلت إعادة التسمية %s</string>
     <string name="sort_order">تصنيف الترتيب:</string>
     <string name="change_password_failed">العملية فشلت. يرجى التحقق من كلمة المرور القديمة الخاصة بك.</string>
-    <string name="share_menu_label">التشفر باستخدام DroidFS</string>
+    <string name="share_menu_label">التشفر باستخدام QLatch</string>
     <string name="share_intent_parsing_failed">فشل في معالجة طلب المشاركة.</string>
     <string name="listdir_null_error_msg">تعذر الوصول إلى هذا المسار</string>
     <string name="fingerprint_save_checkbox_text">حفظ كلمة المرور ببصمة الإصبع</string>
@@ -64,7 +64,7 @@
     <string name="hash_storage_reset">تم إعادة تعيين تخزين التجزئة بنجاح</string>
     <string name="encrypt_action_description">تشفير وحفظ تجزئة كلمة المرور.</string>
     <string name="decrypt_action_description">فك تشفير تجزئة كلمة المرور.</string>
-    <string name="title_activity_settings">DroidFS إعدادات</string>
+    <string name="title_activity_settings">QLatch إعدادات</string>
     <string name="explorer">مستكشف</string>
     <string name="settings_title_sort_order">تصنيف الترتيب الإفتراضي</string>
     <string name="usf_decrypt">السماح بتصدير / فك تشفير الملفات</string>
@@ -76,7 +76,7 @@
     <string name="unsafe_features">الميزات غير الآمنة</string>
     <string name="manage_unsafe_features">إدارة الميزات غير الآمنة</string>
     <string name="manage_unsafe_features_summary">تمكين / تعطيل الميزات غير الآمنة</string>
-    <string name="usf_home_warning_msg">يحاول DroidFS أن يكون آمنًا قدر الإمكان. ولكن غالبًا ما ينطوي الأمان على عدم الراحة. ولهذا السبب فإن DroidFS يقدم لك ميزات إضافية غير آمنة يمكنك تمكينها وتعطيلها وفقًا لاحتياجاتك. تحذير: يمكن أن تكون هذه الميزات غير آمنة. لا تستخدمها إلا إذا كنت تعرف بالضبط ما تفعله. نوصي بشدة بقراءة الوثائق قبل تمكينها.</string>
+    <string name="usf_home_warning_msg">يحاول QLatch أن يكون آمنًا قدر الإمكان. ولكن غالبًا ما ينطوي الأمان على عدم الراحة. ولهذا السبب فإن QLatch يقدم لك ميزات إضافية غير آمنة يمكنك تمكينها وتعطيلها وفقًا لاحتياجاتك. تحذير: يمكن أن تكون هذه الميزات غير آمنة. لا تستخدمها إلا إذا كنت تعرف بالضبط ما تفعله. نوصي بشدة بقراءة الوثائق قبل تمكينها.</string>
     <string name="see_unsafe_features">انظر الميزات غير الآمنة</string>
     <string name="open_as">فتح ك</string>
     <string name="image">صورة</string>
@@ -102,7 +102,7 @@
     <string name="query_cursor_null_error_msg">تعذر الوصول إلى هذا الملف</string>
     <string name="about">حول</string>
     <string name="github">GitHub</string>
-    <string name="github_summary">مستودع DroidFS على GitHub. شفرة المصدر ، الوثائق ، تعقب الأخطاء…</string>
+    <string name="github_summary">مستودع QLatch على GitHub. شفرة المصدر ، الوثائق ، تعقب الأخطاء…</string>
     <string name="share">مشاركة</string>
     <string name="decrypt_files">تصدير / فك تشفير</string>
     <string name="copy_failed">نسخة من %s فشلت.</string>
@@ -120,9 +120,9 @@
     <string name="move_success">تم النقل بنجاح !</string>
     <string name="enter_timer_duration">أدخل مدة المؤقت (في الثانية)</string>
     <string name="path_error">فشل استرداد المسار المحدد.</string>
-    <string name="create_cant_write_error_msg">DroidFS ليس لديه حق الوصول للكتابة إلى هذا المسار. رجاءاً استخدام مساراً آخر.</string>
-    <string name="add_cant_write_warning">DroidFS ليس لديه حق الوصول للكتابة إلى هذا المسار. سيتم إضافة المجلد المشفر مع حق الوصول للقراءة فقط.</string>
-    <string name="sdcard_error_header">يمكن لـ DroidFS الكتابة فقط إلى بطاقات SD القابلة للإزالة قي المسار:</string>
+    <string name="create_cant_write_error_msg">QLatch ليس لديه حق الوصول للكتابة إلى هذا المسار. رجاءاً استخدام مساراً آخر.</string>
+    <string name="add_cant_write_warning">QLatch ليس لديه حق الوصول للكتابة إلى هذا المسار. سيتم إضافة المجلد المشفر مع حق الوصول للقراءة فقط.</string>
+    <string name="sdcard_error_header">يمكن لـ QLatch الكتابة فقط إلى بطاقات SD القابلة للإزالة قي المسار:</string>
     <string name="sdcard_error_add_footer">إضافة المجلد المشفر مع حق الوصول للقراءة فقط.</string>
     <string name="sdcard_error_create_footer">الرجاء استخدام دليل فرعي لهذا المسار أو التخزين الداخلي.</string>
     <string name="slideshow_stopped">توقف عرض الشرائح</string>
@@ -140,7 +140,7 @@
     <string name="error_retrieving_filename">تعذر استرداد اسم الملف لـ URI: %s</string>
     <string name="hidden_volume">مجلد مشفر مخفي</string>
     <string name="error_slash_in_name">لا يمكن أن تحتوي اسماء المجلدات المشفرة على أحرف مائلة</string>
-    <string name="hidden_volume_warning">يتم تخزين المجلدات المشفرة المخفية في وحدة التخزين الداخلية للتطبيق. لا يمكن للتطبيقات الأخرى رؤية هذه المجلدات بدون الوصول إلى الجذر. ومع ذلك ، إذا قمت بإلغاء تثبيت DroidFS أو مسح بيانات التطبيق ، فستفقد جميع مجلدات التشفير المخفية. تأكد من عمل نسخ احتياطية !</string>
+    <string name="hidden_volume_warning">يتم تخزين المجلدات المشفرة المخفية في وحدة التخزين الداخلية للتطبيق. لا يمكن للتطبيقات الأخرى رؤية هذه المجلدات بدون الوصول إلى الجذر. ومع ذلك ، إذا قمت بإلغاء تثبيت QLatch أو مسح بيانات التطبيق ، فستفقد جميع مجلدات التشفير المخفية. تأكد من عمل نسخ احتياطية !</string>
     <string name="camera_perm_needed">مطلوب صلاحيات الوصول الى الكاميرا لالتقاط الصور.</string>
     <string name="choose_resolution">اختر دقة</string>
     <string name="file_operations">عمليات الملف</string>
@@ -181,7 +181,7 @@
     <string name="delete_hidden_volume_question">%s مخفي ، هل تريد فقط نسيان مسار المجلد أو حذف كل محتوياته أيضًا?</string>
     <string name="forget_only">نسيان المجلد بدون حذفه</string>
     <string name="delete_volume">حذف المجلد المشفر</string>
-    <string name="hidden_volume_description">قم بتخزين المجلد المشفر في وحدة تخزين DroidFS الداخلية</string>
+    <string name="hidden_volume_description">قم بتخزين المجلد المشفر في وحدة تخزين QLatch الداخلية</string>
     <string name="error_is_file">خطأ: الملف موجود بالفعل</string>
     <string name="volume_path_label">حدد المسار الخاص بالمجلد المشفر:</string>
     <string name="volume_name_label">أدخل اسم المجلد المشفر:</string>

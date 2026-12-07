@@ -164,6 +164,31 @@ object PathUtils {
     fun resolveStorageVolumePath(volumeId: String, context: Context): String? =
         getVolumePath(volumeId, context)
 
+    /**
+     * Resolves the absolute path of a single document picked with
+     * [androidx.activity.result.contract.ActivityResultContracts.OpenDocument].
+     * Returns null when the real path can't be determined (e.g. cloud provider).
+     */
+    fun getFullPathFromDocumentUri(uri: Uri, context: Context): String? {
+        if ("file".equals(uri.scheme, ignoreCase = true)) {
+            return uri.path
+        }
+        if (!"content".equals(uri.scheme, ignoreCase = true)) {
+            return null
+        }
+        return try {
+            if (!DocumentsContract.isDocumentUri(context, uri)) return null
+            val docId = DocumentsContract.getDocumentId(uri)
+            val split = docId.split(":")
+            val volumeId = if (split.isNotEmpty()) split[0] else return null
+            val volumePath = getVolumePath(volumeId, context) ?: return null
+            val documentPath = split.getOrNull(1) ?: return null
+            pathJoin(volumePath, documentPath)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     private fun getVolumePath(volumeId: String, context: Context): String? {
         if (volumeId == PRIMARY_VOLUME_NAME) {
             // easy case
