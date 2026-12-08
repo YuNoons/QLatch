@@ -28,6 +28,8 @@ import sushi.hardcore.droidfs.file_operations.OperationFile
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.PathUtils
 import sushi.hardcore.droidfs.widgets.EditTextDialog
+import java.text.DateFormat
+import java.util.Date
 
 class ExplorerActivity : BaseExplorerActivity() {
     companion object {
@@ -523,10 +525,78 @@ class ExplorerActivity : BaseExplorerActivity() {
         }
     }
 
-    override fun onExplorerElementLongClick(position: Int) {
-        super.onExplorerElementLongClick(position)
+    override fun onExplorerElementLongClick(position: Int): Boolean {
+        if (position !in explorerElements.indices) return false
+        val element = explorerElements[position]
+        if (!element.isRegularFile) {
+            return super.onExplorerElementLongClick(position)
+        }
         cancelItemAction()
+        unselectAll()
         syncModularActionBar()
+        showFileContextMenu(position, element)
+        return true
+    }
+
+    private fun showFileContextMenu(position: Int, element: ExplorerElement) {
+        val actions = mutableListOf<Pair<Int, () -> Unit>>()
+        actions.add(R.string.open to { openFileElement(element) })
+        actions.add(R.string.open_in_another_app to {
+            confirmOpenInAnotherApp(element.fullPath, element.stat.size)
+        })
+        actions.add(R.string.copy_menu_title to {
+            explorerAdapter.selectOnly(position)
+            startCopySelected()
+        })
+        actions.add(R.string.cut to {
+            explorerAdapter.selectOnly(position)
+            startMoveSelected()
+        })
+        if (usf_decrypt) {
+            actions.add(R.string.action_bar_export to {
+                explorerAdapter.selectOnly(position)
+                confirmExportSelected()
+            })
+        }
+        if (usf_share) {
+            actions.add(R.string.share to {
+                explorerAdapter.selectOnly(position)
+                shareSelectedFiles()
+            })
+        }
+        actions.add(R.string.remove to {
+            explorerAdapter.selectOnly(position)
+            confirmDeleteSelected()
+        })
+        actions.add(R.string.properties to { showFileProperties(element) })
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(element.name)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
+                actions[which].second()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showFileProperties(element: ExplorerElement) {
+        val modified = DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM,
+            DateFormat.SHORT,
+        ).format(Date(element.stat.mTime))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.properties)
+            .setMessage(
+                getString(
+                    R.string.file_properties_format,
+                    element.name,
+                    element.fullPath,
+                    PathUtils.formatSize(element.stat.size),
+                    modified,
+                )
+            )
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

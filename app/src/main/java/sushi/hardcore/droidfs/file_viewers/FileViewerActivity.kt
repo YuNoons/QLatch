@@ -232,9 +232,13 @@ abstract class FileViewerActivity : BaseActivity() {
     protected fun confirmOpenInAnotherApp() {
         val path = fileViewerViewModel.filePath ?: return
         val size = encryptedVolume.getAttr(path)?.size ?: 0L
-        ExternalAppOpener.confirm(this, path, size, volumeId) {
-            waitingForExternalApp = true
-        }
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+        )
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

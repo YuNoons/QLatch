@@ -1,5 +1,6 @@
 package sushi.hardcore.droidfs
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.view.LayoutInflater
 import android.widget.TextView
@@ -30,11 +31,12 @@ object ExternalAppOpener {
         size: Long,
         volumeId: Int,
         onLaunched: () -> Unit = {},
+        targetPackage: String? = null,
     ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
         val showWarning = prefs.getBoolean(Constants.PREF_SHOW_EXTERNAL_OPEN_WARNING, true)
         if (!showWarning) {
-            exportAndOpen(activity, path, size, volumeId, onLaunched)
+            exportAndOpen(activity, path, size, volumeId, onLaunched, targetPackage)
             return
         }
 
@@ -55,7 +57,7 @@ object ExternalAppOpener {
                         .putBoolean(Constants.PREF_SHOW_EXTERNAL_OPEN_WARNING, false)
                         .apply()
                 }
-                exportAndOpen(activity, path, size, volumeId, onLaunched)
+                exportAndOpen(activity, path, size, volumeId, onLaunched, targetPackage)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -67,6 +69,7 @@ object ExternalAppOpener {
         size: Long,
         volumeId: Int,
         onLaunched: () -> Unit,
+        targetPackage: String?,
     ) {
         val app = activity.application as VolumeManagerApp
         val exportedFile = runCatching {
@@ -85,16 +88,20 @@ object ExternalAppOpener {
         app.isExporting = true
         object : LoadingTask<Pair<Intent?, Int?>>(activity, messageResId) {
             override suspend fun doTask(): Pair<Intent?, Int?> {
-                val (intent, error) = fileShare.openWith(exportedFile, size, volumeId)
+                val (intent, error) = fileShare.openWith(exportedFile, size, volumeId, targetPackage)
                 return if (intent == null) {
                     exportedFile.free()
                     Pair(null, error)
                 } else {
                     Pair(
-                        Intent.createChooser(
-                            intent,
-                            activity.getString(R.string.open_in_another_app)
-                        ),
+                        if (targetPackage == null) {
+                            Intent.createChooser(
+                                intent,
+                                activity.getString(R.string.open_in_another_app)
+                            )
+                        } else {
+                            intent
+                        },
                         null
                     )
                 }
@@ -106,7 +113,13 @@ object ExternalAppOpener {
             } else {
                 app.isStartingExternalApp = true
                 onLaunched()
-                activity.startActivity(intent)
+                try {
+                    activity.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    showError(activity, R.string.open_with_app_missing)
+                } catch (_: Exception) {
+                    showError(activity, R.string.open_with_app_missing)
+                }
             }
         }
     }

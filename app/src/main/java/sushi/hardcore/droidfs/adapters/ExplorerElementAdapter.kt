@@ -58,7 +58,7 @@ class ExplorerElementAdapter(
     interface Listener {
         fun onSelectionChanged(size: Int)
         fun onExplorerElementClick(position: Int)
-        fun onExplorerElementLongClick(position: Int)
+        fun onExplorerElementLongClick(position: Int): Boolean
         fun onQuickExternalOpenClick(position: Int) {}
     }
 
@@ -78,7 +78,9 @@ class ExplorerElementAdapter(
     }
 
     override fun onItemLongClick(position: Int): Boolean {
-        listener.onExplorerElementLongClick(position)
+        if (listener.onExplorerElementLongClick(position)) {
+            return true
+        }
         return super.onItemLongClick(position)
     }
 

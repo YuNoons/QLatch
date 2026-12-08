@@ -16,6 +16,13 @@
         android:name="android.hardware.fingerprint"
         android:required="false" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" /> <!--removing this permission automatically added by exoplayer-->

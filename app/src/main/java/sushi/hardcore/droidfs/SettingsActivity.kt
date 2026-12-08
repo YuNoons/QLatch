@@ -59,6 +59,7 @@ class SettingsActivity : BaseActivity() {
     class MainSettingsFragment : PreferenceFragmentCompat() {
         private lateinit var sharedPrefs: SharedPreferences
         private var fileOpenRulesPreference: Preference? = null
+        private var openWithPreference: Preference? = null
         private var showExternalWarningPreference: SwitchPreferenceCompat? = null
 
         private fun refreshTheme() {
@@ -82,6 +83,8 @@ class SettingsActivity : BaseActivity() {
                 sharedPrefs.getBoolean(Constants.PREF_SHOW_EXTERNAL_OPEN_WARNING, true)
             fileOpenRulesPreference?.summary =
                 FileOpenRules.buildSummary(requireContext(), sharedPrefs)
+            openWithPreference?.summary =
+                OpenWithPreferences.buildSummary(requireContext(), sharedPrefs)
         }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -126,6 +129,16 @@ class SettingsActivity : BaseActivity() {
                 setOnPreferenceClickListener {
                     FileOpenRulesDialog.show(requireContext(), sharedPrefs) {
                         summary = FileOpenRules.buildSummary(requireContext(), sharedPrefs)
+                    }
+                    true
+                }
+            }
+
+            openWithPreference = findPreference<Preference>("open_with_categories")?.apply {
+                summary = OpenWithPreferences.buildSummary(requireContext(), sharedPrefs)
+                setOnPreferenceClickListener {
+                    OpenWithSettingsDialog.show(requireContext(), sharedPrefs) {
+                        summary = OpenWithPreferences.buildSummary(requireContext(), sharedPrefs)
                     }
                     true
                 }

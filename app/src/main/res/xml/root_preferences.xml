@@ -31,6 +31,12 @@
 
     <PreferenceCategory android:title="@string/file_opening_category">
 
+        <Preference
+            android:key="open_with_categories"
+            android:title="@string/open_with_title"
+            android:summary="@string/open_with_summary_default"
+            android:icon="@drawable/icon_open_in_new"/>
+
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:icon="@drawable/icon_warning"

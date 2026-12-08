@@ -61,7 +61,12 @@ class FileShare(context: Context) {
         }, null)
     }
 
-    fun openWith(exportedFile: EncryptedFileProvider.ExportedFile, size: Long, volumeId: Int): Pair<Intent?, Int?> {
+    fun openWith(
+        exportedFile: EncryptedFileProvider.ExportedFile,
+        size: Long,
+        volumeId: Int,
+        targetPackage: String? = null,
+    ): Pair<Intent?, Int?> {
         val result = exportFile(exportedFile, size, volumeId)
         return if (result == null) {
             Pair(null, R.string.export_failed_export)
@@ -70,6 +75,9 @@ class FileShare(context: Context) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 if (usfSafWrite) {
                     addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+                if (targetPackage != null) {
+                    setPackage(targetPackage)
                 }
                 setDataAndType(result.first, result.second)
             }, null)

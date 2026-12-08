@@ -39,6 +39,7 @@ import sushi.hardcore.droidfs.FileOpenRules
 import sushi.hardcore.droidfs.FileShare
 import sushi.hardcore.droidfs.FileTypes
 import sushi.hardcore.droidfs.LoadingTask
+import sushi.hardcore.droidfs.OpenWithPreferences
 import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.adapters.ExplorerElementAdapter
@@ -268,9 +269,24 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
     }
 
     protected fun confirmOpenInAnotherApp(path: String, size: Long) {
-        ExternalAppOpener.confirm(this, path, size, volumeId) {
-            waitingForExternalApp = true
-        }
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+        )
+    }
+
+    protected fun confirmOpenWithPackage(path: String, size: Long, packageName: String) {
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+            targetPackage = packageName,
+        )
     }
 
     private fun openInBuiltInViewerOrAsk(explorerElement: ExplorerElement) {
@@ -361,25 +377,46 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
                     changeCurrentDirectory(PathUtils.getParentPath(currentDirectoryPath))
                 }
                 else -> {
-                    when (FileOpenRules.resolveAction(sharedPrefs, fullPath)) {
-                        FileOpenRules.OpenAction.EXTERNAL -> {
-                            confirmOpenInAnotherApp(fullPath, element.stat.size)
-                        }
-                        FileOpenRules.OpenAction.INTERNAL -> {
-                            openInBuiltInViewerOrAsk(element)
-                        }
-                        FileOpenRules.OpenAction.ASK -> {
-                            openInBuiltInViewerOrAsk(element)
-                        }
-                    }
+                    openFileElement(element)
                 }
             }
         }
         invalidateOptionsMenu()
     }
 
-    override fun onExplorerElementLongClick(position: Int) {
+    /**
+     * Resolution order:
+     * 1. An explicit extension rule from FileOpenRules.
+     * 2. The category app selected in "Open with".
+     * 3. The built-in viewer.
+     */
+    protected fun openFileElement(element: ExplorerElement) {
+        val path = element.fullPath
+        when (FileOpenRules.resolveAction(sharedPrefs, path)) {
+            FileOpenRules.OpenAction.EXTERNAL -> {
+                confirmOpenInAnotherApp(path, element.stat.size)
+            }
+            FileOpenRules.OpenAction.INTERNAL -> {
+                openInBuiltInViewerOrAsk(element)
+            }
+            FileOpenRules.OpenAction.ASK -> {
+                val appPackage = OpenWithPreferences.configuredPackageForPath(
+                    this,
+                    sharedPrefs,
+                    path,
+                )
+                if (appPackage != null) {
+                    confirmOpenWithPackage(path, element.stat.size, appPackage)
+                } else {
+                    openInBuiltInViewerOrAsk(element)
+                }
+            }
+        }
+    }
+
+    override fun onExplorerElementLongClick(position: Int): Boolean {
         invalidateOptionsMenu()
+        return false
     }
 
     protected fun unselectAll(notifyChange: Boolean = true) {
