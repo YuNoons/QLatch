@@ -10,6 +10,7 @@ build
 local.properties
 .idea/
 keystore.properties
+/_my_archive/
 *.jks
 *.keystore
 *.p12
