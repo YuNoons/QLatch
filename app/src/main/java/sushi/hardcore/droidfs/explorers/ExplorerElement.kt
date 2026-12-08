@@ -1,5 +1,6 @@
 package sushi.hardcore.droidfs.explorers
 
+import sushi.hardcore.droidfs.FileTypes
 import sushi.hardcore.droidfs.collation.getCollationKeyForFileName
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.PathUtils
@@ -50,37 +51,34 @@ class ExplorerElement(val name: String, val stat: Stat, val parentPath: String) 
                 }
             }
         }
+        private fun typeRank(element: ExplorerElement): Int {
+            return when {
+                element.isDirectory -> 0
+                FileTypes.isImage(element.name) -> 1
+                FileTypes.isVideo(element.name) -> 2
+                FileTypes.isAudio(element.name) -> 3
+                FileTypes.isPDF(element.name) || FileTypes.isText(element.name) -> 4
+                else -> 5
+            }
+        }
+
+        private fun compareType(a: ExplorerElement, b: ExplorerElement): Int {
+            val rank = typeRank(a).compareTo(typeRank(b))
+            return if (rank != 0) rank else a.collationKey.compareTo(b.collationKey)
+        }
+
         fun sortBy(sortOrder: String, foldersFirst: Boolean, explorerElements: MutableList<ExplorerElement>) {
-            when (sortOrder) {
-                "name" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { a.collationKey.compareTo(b.collationKey) }
-                    }
-                }
-                "size" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { a.stat.size.compareTo(b.stat.size) }
-                    }
-                }
-                "date" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { a.stat.mTime.compareTo(b.stat.mTime) }
-                    }
-                }
-                "name_desc" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { b.collationKey.compareTo(a.collationKey) }
-                    }
-                }
-                "size_desc" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { b.stat.size.compareTo(a.stat.size) }
-                    }
-                }
-                "date_desc" -> {
-                    explorerElements.sortWith { a, b ->
-                        doSort(a, b, foldersFirst) { b.stat.mTime.compareTo(a.stat.mTime) }
-                    }
+            val descending = sortOrder.endsWith("_desc")
+            val criterion = sortOrder.removeSuffix("_desc")
+            val comparator = when (criterion) {
+                "size" -> Comparator<ExplorerElement> { a, b -> a.stat.size.compareTo(b.stat.size) }
+                "date" -> Comparator<ExplorerElement> { a, b -> a.stat.mTime.compareTo(b.stat.mTime) }
+                "type" -> Comparator<ExplorerElement> { a, b -> compareType(a, b) }
+                else -> Comparator<ExplorerElement> { a, b -> a.collationKey.compareTo(b.collationKey) }
+            }
+            explorerElements.sortWith { a, b ->
+                doSort(a, b, foldersFirst) {
+                    if (descending) comparator.compare(b, a) else comparator.compare(a, b)
                 }
             }
         }

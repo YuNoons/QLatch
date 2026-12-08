@@ -26,6 +26,8 @@
         <item>Name (desc)</item>
         <item>Size (desc)</item>
         <item>Date (desc)</item>
+        <item>Type</item>
+        <item>Type (desc)</item>
     </string-array>
 
     <string-array name="theme_mode_names">
@@ -60,6 +62,8 @@
         <item>name_desc</item>
         <item>size_desc</item>
         <item>date_desc</item>
+        <item>type</item>
+        <item>type_desc</item>
     </string-array>
 
     <string-array name="theme_mode_values">

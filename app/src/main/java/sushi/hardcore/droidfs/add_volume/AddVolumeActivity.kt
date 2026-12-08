@@ -176,6 +176,7 @@ class AddVolumeActivity : BaseActivity() {
         sourceFileUri: String? = null,
         sourceFilePath: String? = null,
         sourceFileName: String? = null,
+        replaceSourceFolder: Boolean = false,
     ) {
         supportFragmentManager
             .beginTransaction()
@@ -191,6 +192,7 @@ class AddVolumeActivity : BaseActivity() {
                     sourceFileUri,
                     sourceFilePath,
                     sourceFileName,
+                    replaceSourceFolder,
                 )
             )
             .addToBackStack(null)
@@ -212,6 +214,7 @@ class AddVolumeActivity : BaseActivity() {
         sourceFileUri: String?,
         sourceFilePath: String?,
         sourceFileName: String?,
+        deleteSourceAfterImport: Boolean = false,
     ) {
         if (!isVolumeSaved) {
             // The volume could not be saved to the list (database error): inform
@@ -230,7 +233,7 @@ class AddVolumeActivity : BaseActivity() {
         }
         when {
             sourceFolderToEncrypt != null ->
-                importSourceFolder(volumeId, volume, sourceFolderToEncrypt)
+                importSourceFolder(volumeId, volume, sourceFolderToEncrypt, deleteSourceAfterImport)
             sourceFileUri != null ->
                 importSourceFile(volumeId, volume, sourceFileUri, sourceFilePath, sourceFileName)
             else -> {
@@ -244,16 +247,26 @@ class AddVolumeActivity : BaseActivity() {
      * Encrypts the content of a plain folder into the freshly created volume, then
      * asks whether the original folder must be deleted.
      */
-    private fun importSourceFolder(volumeId: Int, volume: VolumeData, srcPath: String) {
+    private fun importSourceFolder(
+        volumeId: Int,
+        volume: VolumeData,
+        srcPath: String,
+        deleteSourceAfterImport: Boolean,
+    ) {
         val service = fileOperationService
         val srcDir = File(srcPath)
+        val keptPathMessage = if (deleteSourceAfterImport) {
+            "\n\n" + getString(R.string.encrypt_folder_replacement_kept, srcDir.path)
+        } else {
+            ""
+        }
         if (service == null) {
             // The service binding has not completed (or was dropped): never silently
             // open an empty volume pretending the folder was encrypted.
             endVolumeOperation()
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.error)
-                .setMessage(getString(R.string.encrypt_folder_service_unavailable))
+                .setMessage(getString(R.string.encrypt_folder_service_unavailable) + keptPathMessage)
                 .setCancelable(false)
                 .setPositiveButton(R.string.ok) { _, _ ->
                     startExplorerWithVolume(volume, volumeId)
@@ -271,28 +284,50 @@ class AddVolumeActivity : BaseActivity() {
                 }
                 when (importRes.taskResult.state) {
                     TaskResult.State.SUCCESS -> {
-                        MaterialAlertDialogBuilder(this@AddVolumeActivity)
-                            .setTitle(R.string.encrypt_folder_done_title)
-                            .setMessage(getString(R.string.encrypt_folder_delete_source_msg, srcDir.name, importRes.importedFileCount))
-                            .setCancelable(false)
-                            .setPositiveButton(R.string.delete_originals) { _, _ ->
-                                val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
-                                Toast.makeText(
-                                    this@AddVolumeActivity,
-                                    if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                startExplorerWithVolume(volume, volumeId)
+                        if (deleteSourceAfterImport) {
+                            val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
+                            val message = if (deleted) {
+                                getString(R.string.encrypt_folder_replaced_message, volume.shortName)
+                            } else {
+                                getString(R.string.originals_delete_failed) + keptPathMessage
                             }
-                            .setNegativeButton(R.string.keep_originals) { _, _ ->
-                                startExplorerWithVolume(volume, volumeId)
-                            }
-                            .show()
+                            MaterialAlertDialogBuilder(this@AddVolumeActivity)
+                                .setTitle(R.string.encrypt_folder_done_title)
+                                .setMessage(message)
+                                .setCancelable(false)
+                                .setPositiveButton(R.string.ok) { _, _ ->
+                                    startExplorerWithVolume(volume, volumeId)
+                                }
+                                .show()
+                        } else {
+                            MaterialAlertDialogBuilder(this@AddVolumeActivity)
+                                .setTitle(R.string.encrypt_folder_done_title)
+                                .setMessage(getString(R.string.encrypt_folder_delete_source_msg, srcDir.name, importRes.importedFileCount))
+                                .setCancelable(false)
+                                .setPositiveButton(R.string.delete_originals) { _, _ ->
+                                    val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
+                                    Toast.makeText(
+                                        this@AddVolumeActivity,
+                                        if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    startExplorerWithVolume(volume, volumeId)
+                                }
+                                .setNegativeButton(R.string.keep_originals) { _, _ ->
+                                    startExplorerWithVolume(volume, volumeId)
+                                }
+                                .show()
+                        }
                     }
                     TaskResult.State.FAILED -> {
                         MaterialAlertDialogBuilder(this@AddVolumeActivity)
                             .setTitle(R.string.error)
-                            .setMessage(getString(R.string.encrypt_folder_partial_error, importRes.taskResult.failedItem ?: srcDir.name))
+                            .setMessage(
+                                getString(
+                                    R.string.encrypt_folder_partial_error,
+                                    importRes.taskResult.failedItem ?: srcDir.name
+                                ) + keptPathMessage
+                            )
                             .setPositiveButton(R.string.ok) { _, _ ->
                                 startExplorerWithVolume(volume, volumeId)
                             }
@@ -301,7 +336,12 @@ class AddVolumeActivity : BaseActivity() {
                     TaskResult.State.ERROR -> {
                         MaterialAlertDialogBuilder(this@AddVolumeActivity)
                             .setTitle(R.string.error)
-                            .setMessage(getString(R.string.task_failed, importRes.taskResult.errorMessage))
+                            .setMessage(
+                                getString(
+                                    R.string.task_failed,
+                                    importRes.taskResult.errorMessage
+                                ) + keptPathMessage
+                            )
                             .setPositiveButton(R.string.ok) { _, _ ->
                                 startExplorerWithVolume(volume, volumeId)
                             }
@@ -312,11 +352,13 @@ class AddVolumeActivity : BaseActivity() {
                         // silently opening it as if everything had been encrypted.
                         MaterialAlertDialogBuilder(this@AddVolumeActivity)
                             .setTitle(R.string.warning)
-                            .setMessage(getString(
-                                R.string.encrypt_folder_cancelled,
-                                importRes.importedFileCount,
-                                importRes.totalFileCount,
-                            ))
+                            .setMessage(
+                                getString(
+                                    R.string.encrypt_folder_cancelled,
+                                    importRes.importedFileCount,
+                                    importRes.totalFileCount,
+                                ) + keptPathMessage
+                            )
                             .setPositiveButton(R.string.ok) { _, _ ->
                                 startExplorerWithVolume(volume, volumeId)
                             }

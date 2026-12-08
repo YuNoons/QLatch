@@ -152,6 +152,14 @@
     <string name="open_tree_failed">Проводник файлов не найден. Установите его и повторите попытку.</string>
     <string name="close_volume">Закрыть том</string>
     <string name="sort_by">Сортировка</string>
+    <string name="sort_criterion">Сортировать по</string>
+    <string name="sort_direction">Направление</string>
+    <string name="sort_name">Имя</string>
+    <string name="sort_size">Размер</string>
+    <string name="sort_date">Дата</string>
+    <string name="sort_type">Тип</string>
+    <string name="sort_ascending">По возрастанию</string>
+    <string name="sort_descending">По убыванию</string>
     <string name="cut">Вырезать</string>
     <string name="map_folders">Карта папок</string>
     <string name="map_folders_summary">Рекурсивное отображение папок для вычисления их размеров (следует отключать при открытии больших томов)</string>
@@ -369,6 +377,13 @@
 
 Исходные файлы НЕ будут удалены до 100%% успешного завершения шифрования.</string>
     <string name="encrypt_existing_folder_action">Создать зашифрованный том</string>
+    <string name="replace_source_folder">Заменить исходную папку (использовать то же имя)</string>
+    <string name="replace_source_folder_hint">Исходная папка будет удалена только после успешного шифрования.</string>
+    <string name="volume_name_conflict">Папка или файл с таким именем уже существует. Выберите другое имя или включите замену.</string>
+    <string name="invalid_volume_name">Введите корректное имя тома без слешей.</string>
+    <string name="source_folder_move_failed">Не удалось подготовить исходную папку к замене. Проверьте права доступа и свободное место.</string>
+    <string name="encrypt_folder_replaced_message">Содержимое папки зашифровано в том «%s», исходная папка удалена.</string>
+    <string name="encrypt_folder_replacement_kept">Исходная папка сохранена по пути:\n%s</string>
     <string name="encrypt_folder_done_title">Шифрование завершено</string>
     <string name="encrypt_folder_delete_source_msg">Все файлы (%2$d шт.) из папки «%1$s» успешно зашифрованы и записаны в новый том.
 
@@ -439,7 +454,7 @@
     <string name="select_folder_explanation">Выберите любую папку: существующий том будет добавлен в список, в пустой папке будет создан новый том, а папку с файлами можно зашифровать в новый том.</string>
     <string name="folder_empty_info">Папка пуста. В ней будет создан новый зашифрованный том.</string>
     <string name="create_volume_here">Создать том в этой папке</string>
-    <string name="folder_with_files_info">В папке %1$d файл(ов). Их можно зашифровать в новый том «%2$s».</string>
+    <string name="folder_with_files_info">В папке %1$d файл(ов). Имя нового тома можно выбрать.</string>
     <string name="encrypt_into_new_volume">Зашифровать в новый том</string>
     <string name="folder_encrypt_no_writable_parent">Родительская папка недоступна для записи, поэтому создать рядом новый том нельзя.</string>
 

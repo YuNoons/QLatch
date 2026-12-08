@@ -6,6 +6,8 @@
         <item>Nom (décroissant)</item>
         <item>Taille (décroissante)</item>
         <item>Date (décroissante)</item>
+        <item>Type</item>
+        <item>Type (décroissant)</item>
     </string-array>
 
     <string-array name="color_names">

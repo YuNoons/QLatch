@@ -6,6 +6,8 @@
         <item>Ad (azalan)</item>
         <item>Boyut (azalan)</item>
         <item>Tarih (azalan)</item>
+        <item>Tür</item>
+        <item>Tür (azalan)</item>
     </string-array>
 
     <string-array name="color_names">

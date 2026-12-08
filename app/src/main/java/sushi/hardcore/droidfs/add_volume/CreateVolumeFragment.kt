@@ -59,12 +59,16 @@ class CreateVolumeFragment: Fragment() {
         OPEN_FAILED,
         /** The destination already contains files (or another volume). */
         TARGET_NOT_EMPTY,
+        /** The source folder could not be moved aside to free its original path. */
+        SOURCE_MOVE_FAILED,
     }
 
     private class CreateResult(
         val status: CreateStatus,
         val volumeType: Byte = -1,
         val targetName: String? = null,
+        val sourceFolderPath: String? = null,
+        val deleteSourceAfterImport: Boolean = false,
     )
 
     companion object {
@@ -77,6 +81,7 @@ class CreateVolumeFragment: Fragment() {
         private const val KEY_SOURCE_FILE_URI = "source_file_uri"
         private const val KEY_SOURCE_FILE_PATH = "source_file_path"
         private const val KEY_SOURCE_FILE_NAME = "source_file_name"
+        private const val KEY_REPLACE_SOURCE_FOLDER = "replace_source_folder"
 
         private val GOCRYPTFS_INFO = FileSystemInfo(
             R.string.gocryptfs,
@@ -99,6 +104,7 @@ class CreateVolumeFragment: Fragment() {
             sourceFileUri: String? = null,
             sourceFilePath: String? = null,
             sourceFileName: String? = null,
+            replaceSourceFolder: Boolean = false,
         ): CreateVolumeFragment {
             return CreateVolumeFragment().apply {
                 arguments = Bundle().apply {
@@ -119,6 +125,7 @@ class CreateVolumeFragment: Fragment() {
                     if (sourceFileName != null) {
                         putString(KEY_SOURCE_FILE_NAME, sourceFileName)
                     }
+                    putBoolean(KEY_REPLACE_SOURCE_FOLDER, replaceSourceFolder)
                 }
             }
         }
@@ -131,6 +138,8 @@ class CreateVolumeFragment: Fragment() {
     private var isHiddenVolume: Boolean = false
     private var usfFingerprint: Boolean = false
     private var sourceFolderToEncrypt: String? = null
+    private var replaceSourceFolder: Boolean = false
+    private var sourceFolderDeleteAfterImport: Boolean = false
     private var sourceFileUri: String? = null
     private var sourceFilePath: String? = null
     private var sourceFileName: String? = null
@@ -155,6 +164,7 @@ class CreateVolumeFragment: Fragment() {
             isHiddenVolume = arguments.getBoolean(KEY_IS_HIDDEN)
             usfFingerprint = arguments.getBoolean(KEY_USF_FINGERPRINT)
             sourceFolderToEncrypt = arguments.getString(KEY_SOURCE_FOLDER)
+            replaceSourceFolder = arguments.getBoolean(KEY_REPLACE_SOURCE_FOLDER)
             sourceFileUri = arguments.getString(KEY_SOURCE_FILE_URI)
             sourceFilePath = arguments.getString(KEY_SOURCE_FILE_PATH)
             sourceFileName = arguments.getString(KEY_SOURCE_FILE_NAME)
@@ -273,79 +283,134 @@ class CreateVolumeFragment: Fragment() {
 
                 override suspend fun doTask(): CreateResult {
                     val volumeFile = File(volumePath)
-                    val dirExistedBefore = volumeFile.exists()
-                    // Pre-checks with clear errors instead of generic engine failures
-                    if (dirExistedBefore && !volumeFile.isDirectory) {
-                        return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
-                    }
-                    if (!dirExistedBefore) {
-                        if (!volumeFile.mkdirs()) {
-                            return CreateResult(CreateStatus.CREATE_FAILED, targetName = volumeFile.name)
-                        }
-                    }
-                    if (EncryptedVolume.getVolumeType(volumePath) >= 0) {
-                        // there is already an encrypted volume at this path
-                        return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
-                    }
-                    val children = volumeFile.list()
-                    if (children != null && children.isNotEmpty()) {
-                        // A new volume may only be created in an empty (or fresh)
-                        // directory. This also catches the race where the free
-                        // "<name>_encrypted" candidate got occupied after picking.
-                        return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
-                    }
-                    if (useGocryptfs) {
-                        val xchacha = when (binding.spinnerCipher.selectedItemPosition) {
-                            0 -> -1   // auto
-                            1 -> 0    // AES-GCM
-                            else -> 1 // XChaCha20-Poly1305
-                        }
-                        val hashBuffer = returnedHash?.apply {
-                            value = ByteArray(GocryptfsVolume.KeyLen)
-                        }?.value
-                        val result = GocryptfsVolume.createAndOpenVolume(
-                            volumePath,
-                            password,
-                            false,
-                            xchacha,
-                            hashBuffer,
-                            encryptedVolume,
-                        )
-                        Arrays.fill(password, 0)
-                        return when {
-                            result >= 0 -> CreateResult(CreateStatus.SUCCESS, EncryptedVolume.GOCRYPTFS_VOLUME_TYPE)
-                            result == GocryptfsVolume.CREATE_RESULT_OPEN_FAILED -> {
-                                rollbackCreatedVolume(dirExistedBefore)
-                                CreateResult(CreateStatus.OPEN_FAILED)
+                    val originalSourceDir = sourceFolderToEncrypt?.let { File(it) }
+                    var movedSourceDir: File? = null
+                    var keepMovedSource = false
+                    try {
+                        if (replaceSourceFolder && originalSourceDir != null) {
+                            val sourceParent = originalSourceDir.parentFile
+                            if (sourceParent == null || !sourceParent.canWrite()) {
+                                return CreateResult(CreateStatus.SOURCE_MOVE_FAILED)
                             }
-                            else -> {
-                                // creation failed: remove anything the engine may
-                                // have written so the destination stays clean
+                            var tempDir = File(
+                                sourceParent,
+                                ".${originalSourceDir.name}.qlatch-tmp-${System.currentTimeMillis()}"
+                            )
+                            var attempt = 0
+                            while (tempDir.exists()) {
+                                tempDir = File(
+                                    sourceParent,
+                                    ".${originalSourceDir.name}.qlatch-tmp-${System.currentTimeMillis()}-${attempt++}"
+                                )
+                            }
+                            if (!originalSourceDir.renameTo(tempDir)) {
+                                return CreateResult(CreateStatus.SOURCE_MOVE_FAILED)
+                            }
+                            movedSourceDir = tempDir
+                        }
+                        val dirExistedBefore = volumeFile.exists()
+                        // Pre-checks with clear errors instead of generic engine failures
+                        if (dirExistedBefore && !volumeFile.isDirectory) {
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        if (!dirExistedBefore) {
+                            if (!volumeFile.mkdirs()) {
+                                return CreateResult(CreateStatus.CREATE_FAILED, targetName = volumeFile.name)
+                            }
+                        }
+                        if (EncryptedVolume.getVolumeType(volumePath) >= 0) {
+                            // there is already an encrypted volume at this path
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        val children = volumeFile.list()
+                        if (children != null && children.isNotEmpty()) {
+                            // A new volume may only be created in an empty (or fresh)
+                            // directory. This also catches races with another process.
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        if (useGocryptfs) {
+                            val xchacha = when (binding.spinnerCipher.selectedItemPosition) {
+                                0 -> -1   // auto
+                                1 -> 0    // AES-GCM
+                                else -> 1 // XChaCha20-Poly1305
+                            }
+                            val hashBuffer = returnedHash?.apply {
+                                value = ByteArray(GocryptfsVolume.KeyLen)
+                            }?.value
+                            val result = GocryptfsVolume.createAndOpenVolume(
+                                volumePath,
+                                password,
+                                false,
+                                xchacha,
+                                hashBuffer,
+                                encryptedVolume,
+                            )
+                            Arrays.fill(password, 0)
+                            return when {
+                                result >= 0 -> {
+                                    keepMovedSource = true
+                                    CreateResult(
+                                        CreateStatus.SUCCESS,
+                                        EncryptedVolume.GOCRYPTFS_VOLUME_TYPE,
+                                        sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                        deleteSourceAfterImport = replaceSourceFolder,
+                                    )
+                                }
+                                result == GocryptfsVolume.CREATE_RESULT_OPEN_FAILED -> {
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.OPEN_FAILED)
+                                }
+                                else -> {
+                                    // creation failed: remove anything the engine may
+                                    // have written so the destination stays clean
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.CREATE_FAILED)
+                                }
+                            }
+                        } else {
+                            encryptedVolume.value = CryfsVolume.create(
+                                volumePath,
+                                CryfsVolume.getLocalStateDir(filesDirPath),
+                                password,
+                                returnedHash,
+                                resources.getStringArray(R.array.cryfs_encryption_ciphers)[binding.spinnerCipher.selectedItemPosition],
+                            )
+                            Arrays.fill(password, 0)
+                            return if (encryptedVolume.value != null) {
+                                keepMovedSource = true
+                                CreateResult(
+                                    CreateStatus.SUCCESS,
+                                    EncryptedVolume.CRYFS_VOLUME_TYPE,
+                                    sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                    deleteSourceAfterImport = replaceSourceFolder,
+                                )
+                            } else {
                                 rollbackCreatedVolume(dirExistedBefore)
                                 CreateResult(CreateStatus.CREATE_FAILED)
                             }
                         }
-                    } else {
-                        encryptedVolume.value = CryfsVolume.create(
-                            volumePath,
-                            CryfsVolume.getLocalStateDir(filesDirPath),
-                            password,
-                            returnedHash,
-                            resources.getStringArray(R.array.cryfs_encryption_ciphers)[binding.spinnerCipher.selectedItemPosition],
-                        )
-                        Arrays.fill(password, 0)
-                        return if (encryptedVolume.value != null) {
-                            CreateResult(CreateStatus.SUCCESS, EncryptedVolume.CRYFS_VOLUME_TYPE)
-                        } else {
-                            rollbackCreatedVolume(dirExistedBefore)
-                            CreateResult(CreateStatus.CREATE_FAILED)
+                    } finally {
+                        // If creation failed, put the original folder back where it was.
+                        if (!keepMovedSource && movedSourceDir != null && originalSourceDir != null) {
+                            movedSourceDir.renameTo(originalSourceDir)
                         }
                     }
                 }
             }.startTask(lifecycleScope) { result ->
                 if (!isAdded) return@startTask
                 when (result.status) {
-                    CreateStatus.SUCCESS -> onCreated(result.volumeType, encryptedVolume.value, returnedHash)
+                    CreateStatus.SUCCESS -> {
+                        sourceFolderToEncrypt = result.sourceFolderPath
+                        sourceFolderDeleteAfterImport = result.deleteSourceAfterImport
+                        onCreated(result.volumeType, encryptedVolume.value, returnedHash)
+                    }
+                    CreateStatus.SOURCE_MOVE_FAILED -> {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.error)
+                            .setMessage(R.string.source_folder_move_failed)
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
                     CreateStatus.OPEN_FAILED -> {
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle(R.string.error)
@@ -410,6 +475,7 @@ class CreateVolumeFragment: Fragment() {
                         addActivity.onVolumeCreated(
                             volume, volumeId, isVolumeSaved,
                             sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                            sourceFolderDeleteAfterImport,
                         )
                     }
                     override fun onFailed(pending: Boolean) {
@@ -418,6 +484,7 @@ class CreateVolumeFragment: Fragment() {
                             addActivity.onVolumeCreated(
                                 volume, volumeId, isVolumeSaved,
                                 sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                                sourceFolderDeleteAfterImport,
                             )
                         }
                     }
@@ -428,6 +495,7 @@ class CreateVolumeFragment: Fragment() {
             addActivity.onVolumeCreated(
                 volume, volumeId, isVolumeSaved,
                 sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                sourceFolderDeleteAfterImport,
             )
         }
     }

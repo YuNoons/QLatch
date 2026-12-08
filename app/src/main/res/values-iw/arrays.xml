@@ -6,6 +6,8 @@
         <item>שם (בסדר יורד)</item>
         <item>גודל (בסדר יורד)</item>
         <item>תאריך (בסדר יורד)</item>
+        <item>סוג</item>
+        <item>סוג (יורד)</item>
     </string-array>
 
     <string-array name="color_names">

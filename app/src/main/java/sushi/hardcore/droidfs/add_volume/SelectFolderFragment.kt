@@ -3,6 +3,7 @@ package sushi.hardcore.droidfs.add_volume
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -11,6 +12,7 @@ import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.Theme
 import sushi.hardcore.droidfs.VolumeData
 import sushi.hardcore.droidfs.VolumeDatabase
+import sushi.hardcore.droidfs.databinding.DialogEncryptFolderBinding
 import sushi.hardcore.droidfs.filesystems.EncryptedVolume
 import sushi.hardcore.droidfs.util.Compat
 import sushi.hardcore.droidfs.util.PathUtils
@@ -20,9 +22,8 @@ import java.io.File
  * "Select folder" action: supports any folder -
  *  - an existing encrypted volume -> added to the main list (mandatory) and opened;
  *  - an empty (or newly created) folder -> a new volume is created inside it;
- *  - a folder with files -> the contents are encrypted into a new volume
- *    placed next to it ("<name>_encrypted"), with the option to delete the
- *    original folder afterwards.
+ *  - a folder with files -> the user chooses the new volume name; the volume
+ *    can either be created next to the folder or replace the folder in place.
  */
 class SelectFolderFragment : PickTargetFragment() {
 
@@ -184,73 +185,122 @@ class SelectFolderFragment : PickTargetFragment() {
             if (parentDir != null) showDirectoryNotWritable(srcDir.path)
             return
         }
-        // Find a free name for the new volume
-        var candidate = File(parentDir, "${srcDir.name}_encrypted")
-        var suffix = 2
-        while (candidate.exists()) {
-            candidate = File(parentDir, "${srcDir.name}_encrypted_$suffix")
-            suffix++
-        }
         showSummary(
             srcDir.name,
             srcDir.path,
-            getString(R.string.folder_with_files_info, fileCount, candidate.name),
+            getString(R.string.folder_with_files_info, fileCount),
         )
         showWarning(null)
         setAction(R.string.encrypt_into_new_volume) {
-            // Estimate the folder size first so the user doesn't end up with
-            // a half-encrypted volume after running out of disk space mid-task.
-            object : LoadingTask<Pair<Long, Long>>(
-                requireActivity() as AppCompatActivity,
-                R.string.discovering_files
-            ) {
-                override suspend fun doTask(): Pair<Long, Long> {
-                    var srcBytes = 0L
-                    val visited = HashSet<String>()
-                    fun walk(dir: File) {
-                        val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
-                        if (!visited.add(canonical)) return
-                        dir.listFiles()?.forEach { child ->
-                            if (child.isDirectory) {
-                                walk(child)
-                            } else if (child.isFile) {
-                                srcBytes += child.length()
-                            }
+            showFolderNameDialog(srcDir, parentDir)
+        }
+    }
+
+    private fun showFolderNameDialog(srcDir: File, parentDir: File) {
+        val binding = DialogEncryptFolderBinding.inflate(layoutInflater)
+        binding.editVolumeName.setText(srcDir.name)
+        binding.checkboxReplaceSource.setOnCheckedChangeListener { _, checked ->
+            binding.inputLayoutVolumeName.error = null
+            if (checked) {
+                binding.editVolumeName.setText(srcDir.name)
+                binding.editVolumeName.isEnabled = false
+                binding.inputLayoutVolumeName.isEnabled = false
+            } else {
+                binding.editVolumeName.isEnabled = true
+                binding.inputLayoutVolumeName.isEnabled = true
+            }
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.encrypt_existing_folder_title)
+            .setView(binding.root)
+            .setPositiveButton(R.string.encrypt_existing_folder_action, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val replaceSource = binding.checkboxReplaceSource.isChecked
+                val name = binding.editVolumeName.text.toString().trim()
+                when {
+                    name.isEmpty() -> {
+                        binding.inputLayoutVolumeName.error = getString(R.string.empty_volume_name)
+                        return@setOnClickListener
+                    }
+                    name == "." || name == ".." || name.contains('/') || name.contains('\\') -> {
+                        binding.inputLayoutVolumeName.error = getString(R.string.invalid_volume_name)
+                        return@setOnClickListener
+                    }
+                    replaceSource && name != srcDir.name -> {
+                        binding.inputLayoutVolumeName.error = getString(R.string.invalid_volume_name)
+                        return@setOnClickListener
+                    }
+                }
+                val targetDir = if (replaceSource) srcDir else File(parentDir, name)
+                if (!replaceSource && targetDir.exists()) {
+                    binding.inputLayoutVolumeName.error = getString(R.string.volume_name_conflict)
+                    return@setOnClickListener
+                }
+                binding.inputLayoutVolumeName.error = null
+                dialog.dismiss()
+                startFolderEncryption(srcDir, parentDir, targetDir, replaceSource)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun startFolderEncryption(
+        srcDir: File,
+        parentDir: File,
+        targetDir: File,
+        replaceSource: Boolean,
+    ) {
+        // Estimate the folder size first so the user doesn't end up with
+        // a half-encrypted volume after running out of disk space mid-task.
+        object : LoadingTask<Pair<Long, Long>>(
+            requireActivity() as AppCompatActivity,
+            R.string.discovering_files
+        ) {
+            override suspend fun doTask(): Pair<Long, Long> {
+                var srcBytes = 0L
+                val visited = HashSet<String>()
+                fun walk(dir: File) {
+                    val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    if (!visited.add(canonical)) return
+                    dir.listFiles()?.forEach { child ->
+                        if (child.isDirectory) {
+                            walk(child)
+                        } else if (child.isFile) {
+                            srcBytes += child.length()
                         }
                     }
-                    walk(srcDir)
-                    return Pair(srcBytes, parentDir.usableSpace)
                 }
-            }.startTask(lifecycleScope) { (srcBytes, usableSpace) ->
-                if (!isAdded) return@startTask
-                // gocryptfs/CryFS overhead is small but not zero: require a safety margin
-                val required = srcBytes + (srcBytes / 20) + (8L * 1024 * 1024)
-                if (srcBytes > 0 && required > usableSpace) {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.error)
-                        .setMessage(
-                            getString(
-                                R.string.encrypt_folder_no_space,
-                                PathUtils.formatSize(required),
-                                PathUtils.formatSize(usableSpace),
-                            )
+                walk(srcDir)
+                return Pair(srcBytes, parentDir.usableSpace)
+            }
+        }.startTask(lifecycleScope) { (srcBytes, usableSpace) ->
+            if (!isAdded) return@startTask
+            // gocryptfs/CryFS overhead is small but not zero: require a safety margin
+            val required = srcBytes + (srcBytes / 20) + (8L * 1024 * 1024)
+            if (srcBytes > 0 && required > usableSpace) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.error)
+                    .setMessage(
+                        getString(
+                            R.string.encrypt_folder_no_space,
+                            PathUtils.formatSize(required),
+                            PathUtils.formatSize(usableSpace),
                         )
-                        .setPositiveButton(R.string.ok, null)
-                        .show()
-                } else {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.encrypt_existing_folder_title)
-                        .setMessage(getString(R.string.encrypt_existing_folder_message, srcDir.name, candidate.name))
-                        .setPositiveButton(R.string.encrypt_existing_folder_action) { _, _ ->
-                            (activity as? AddVolumeActivity)?.createVolume(
-                                candidate.path,
-                                false,
-                                sourceFolderToEncrypt = srcDir.path,
-                            )
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                }
+                    )
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+            } else {
+                (activity as? AddVolumeActivity)?.createVolume(
+                    targetDir.path,
+                    false,
+                    sourceFolderToEncrypt = srcDir.path,
+                    replaceSourceFolder = replaceSource,
+                )
             }
         }
     }

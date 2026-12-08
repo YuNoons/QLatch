@@ -156,6 +156,14 @@
     <string name="open_tree_failed">No file explorer found. Please install one and retry.</string>
     <string name="close_volume">Close volume</string>
     <string name="sort_by">Sort By</string>
+    <string name="sort_criterion">Sort by</string>
+    <string name="sort_direction">Direction</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
     <string name="cut">Cut</string>
     <string name="map_folders">Map folders</string>
     <string name="map_folders_summary">Recursively map folders to calculate their sizes (you should disable this when opening large volumes)</string>
@@ -378,6 +386,13 @@
 
 Original files will NOT be deleted until encryption finishes 100%% successfully.</string>
     <string name="encrypt_existing_folder_action">Create encrypted volume</string>
+    <string name="replace_source_folder">Replace source folder (use the same name)</string>
+    <string name="replace_source_folder_hint">The original folder will be deleted only after successful encryption.</string>
+    <string name="volume_name_conflict">A folder or file with this name already exists. Choose another name or enable replacement.</string>
+    <string name="invalid_volume_name">Enter a valid volume name without slashes.</string>
+    <string name="source_folder_move_failed">Could not prepare the source folder for replacement. Check permissions and free space.</string>
+    <string name="encrypt_folder_replaced_message">Folder contents are encrypted into the volume \"%s\"; the original folder has been removed.</string>
+    <string name="encrypt_folder_replacement_kept">The original folder was kept at:\n%s</string>
     <string name="encrypt_folder_done_title">Encryption completed</string>
     <string name="encrypt_folder_delete_source_msg">All %2$d file(s) from "%1$s" were encrypted and saved inside the new volume.
 
@@ -448,7 +463,7 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="select_folder_explanation">Choose any folder: an existing encrypted volume will be added to the list, an empty folder will become a new volume, and a folder with files will be encrypted into a new volume.</string>
     <string name="folder_empty_info">The folder is empty. A new encrypted volume will be created inside it.</string>
     <string name="create_volume_here">Create volume here</string>
-    <string name="folder_with_files_info">Contains %1$d file(s). They can be encrypted into the new volume \"%2$s\".</string>
+    <string name="folder_with_files_info">Contains %1$d file(s). You can choose a name for the new volume.</string>
     <string name="encrypt_into_new_volume">Encrypt into new volume</string>
     <string name="folder_encrypt_no_writable_parent">The parent folder is not writable, so a new encrypted volume can\'t be created next to it.</string>
 
