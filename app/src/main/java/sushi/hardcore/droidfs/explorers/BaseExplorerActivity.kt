@@ -394,7 +394,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
         val path = element.fullPath
         when (FileOpenRules.resolveAction(sharedPrefs, path)) {
             FileOpenRules.OpenAction.EXTERNAL -> {
-                confirmOpenInAnotherApp(path, element.stat.size)
+                openFileExternally(element)
             }
             FileOpenRules.OpenAction.INTERNAL -> {
                 openInBuiltInViewerOrAsk(element)
@@ -406,11 +406,24 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
                     path,
                 )
                 if (appPackage != null) {
-                    confirmOpenWithPackage(path, element.stat.size, appPackage)
+                    openFileExternally(element)
                 } else {
                     openInBuiltInViewerOrAsk(element)
                 }
             }
+        }
+    }
+
+    private fun openFileExternally(element: ExplorerElement) {
+        val appPackage = OpenWithPreferences.configuredPackageForPath(
+            this,
+            sharedPrefs,
+            element.fullPath,
+        )
+        if (appPackage != null) {
+            confirmOpenWithPackage(element.fullPath, element.stat.size, appPackage)
+        } else {
+            confirmOpenInAnotherApp(element.fullPath, element.stat.size)
         }
     }
 
@@ -848,6 +861,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
         super.onResume()
         if (waitingForExternalApp || app.isStartingExternalApp) {
             waitingForExternalApp = false
+            app.isStartingExternalApp = false
             TemporaryFileProvider.instance.wipe()
         }
         refreshCurrentDirectory()

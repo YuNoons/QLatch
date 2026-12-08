@@ -89,39 +89,59 @@ object ExternalAppOpener {
         object : LoadingTask<Pair<Intent?, Int?>>(activity, messageResId) {
             override suspend fun doTask(): Pair<Intent?, Int?> {
                 val (intent, error) = fileShare.openWith(exportedFile, size, volumeId, targetPackage)
-                return if (intent == null) {
+                if (intent == null) {
                     exportedFile.free()
-                    Pair(null, error)
-                } else {
-                    Pair(
-                        if (targetPackage == null) {
-                            Intent.createChooser(
-                                intent,
-                                activity.getString(R.string.open_in_another_app)
-                            )
-                        } else {
-                            intent
-                        },
-                        null
-                    )
+                    return Pair(null, error)
                 }
+                if (intent.resolveActivity(activity.packageManager) == null) {
+                    exportedFile.free()
+                    TemporaryFileProvider.instance.wipe()
+                    return Pair(null, R.string.open_with_app_missing)
+                }
+                return Pair(
+                    if (targetPackage == null) {
+                        Intent.createChooser(
+                            intent,
+                            activity.getString(R.string.open_in_another_app)
+                        )
+                    } else {
+                        intent
+                    },
+                    null
+                )
             }
         }.startTask(activity.lifecycleScope) { (intent, error) ->
             app.isExporting = false
             if (intent == null) {
-                showError(activity, error ?: R.string.export_failed_export)
+                if (error == R.string.open_with_app_missing) {
+                    showOpenError(activity, R.string.open_with_app_missing)
+                } else {
+                    showError(activity, error ?: R.string.export_failed_export)
+                }
             } else {
                 app.isStartingExternalApp = true
-                onLaunched()
                 try {
                     activity.startActivity(intent)
+                    onLaunched()
                 } catch (_: ActivityNotFoundException) {
-                    showError(activity, R.string.open_with_app_missing)
+                    app.isStartingExternalApp = false
+                    TemporaryFileProvider.instance.wipe()
+                    showOpenError(activity, R.string.open_with_app_missing)
                 } catch (_: Exception) {
-                    showError(activity, R.string.open_with_app_missing)
+                    app.isStartingExternalApp = false
+                    TemporaryFileProvider.instance.wipe()
+                    showOpenError(activity, R.string.open_with_app_missing)
                 }
             }
         }
+    }
+
+    private fun showOpenError(activity: BaseActivity, errorResId: Int) {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.error)
+            .setMessage(errorResId)
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     private fun showError(activity: BaseActivity, errorResId: Int) {

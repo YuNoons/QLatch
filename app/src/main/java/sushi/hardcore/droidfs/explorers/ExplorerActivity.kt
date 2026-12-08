@@ -24,6 +24,7 @@ import sushi.hardcore.droidfs.MainActivity
 import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.SettingsActivity
 import sushi.hardcore.droidfs.adapters.IconTextDialogAdapter
+import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
 import sushi.hardcore.droidfs.file_operations.OperationFile
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.PathUtils
@@ -464,7 +465,17 @@ class ExplorerActivity : BaseExplorerActivity() {
                 onExportFailed(error!!)
             } else {
                 app.isStartingExternalApp = true
-                startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
+                try {
+                    startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
+                } catch (_: Exception) {
+                    app.isStartingExternalApp = false
+                    TemporaryFileProvider.instance.wipe()
+                    MaterialAlertDialogBuilder(this@ExplorerActivity)
+                        .setTitle(R.string.error)
+                        .setMessage(R.string.open_with_app_missing)
+                        .setPositiveButton(R.string.ok, null)
+                        .show()
+                }
             }
             app.isExporting = false
         }

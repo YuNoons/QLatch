@@ -3,9 +3,9 @@ package sushi.hardcore.droidfs
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.webkit.MimeTypeMap
 import androidx.preference.PreferenceManager
 import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
+import sushi.hardcore.droidfs.util.MimeTypeUtils
 import java.io.File
 
 class FileShare(context: Context) {
@@ -13,11 +13,7 @@ class FileShare(context: Context) {
         private const val CONTENT_TYPE_ANY = "*/*"
         private fun getContentType(filename: String, previousContentType: String?): String {
             if (CONTENT_TYPE_ANY != previousContentType) {
-                var contentType = MimeTypeMap.getSingleton()
-                    .getMimeTypeFromExtension(File(filename).extension)
-                if (contentType == null) {
-                    contentType = CONTENT_TYPE_ANY
-                }
+                val contentType = MimeTypeUtils.fromFileName(filename, CONTENT_TYPE_ANY)
                 if (previousContentType == null) {
                     return contentType
                 } else if (previousContentType != contentType) {
@@ -51,6 +47,10 @@ class FileShare(context: Context) {
         }
         return Pair(Intent().apply {
             type = contentType
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (usfSafWrite) {
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
             if (uris.size == 1) {
                 action = Intent.ACTION_SEND
                 putExtra(Intent.EXTRA_STREAM, uris[0])

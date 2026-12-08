@@ -11,7 +11,6 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
 import android.util.Log
-import android.webkit.MimeTypeMap
 import coil3.BitmapImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -29,6 +28,7 @@ import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.filesystems.EncryptedVolume
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.AndroidUtils
+import sushi.hardcore.droidfs.util.MimeTypeUtils
 import sushi.hardcore.droidfs.util.PathUtils
 import java.io.File
 
@@ -148,8 +148,7 @@ class VolumeProvider: DocumentsProvider() {
         val mimeType = if (isDirectory) {
             DocumentsContract.Document.MIME_TYPE_DIR
         } else {
-            MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(name).extension)
-                ?: "application/octet-stream"
+            MimeTypeUtils.fromFileName(name, "application/octet-stream")
         }
         cursor.newRow().apply {
             add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId)

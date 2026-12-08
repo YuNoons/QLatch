@@ -261,8 +261,10 @@ abstract class FileViewerActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (waitingForExternalApp) {
+        val app = application as VolumeManagerApp
+        if (waitingForExternalApp || app.isStartingExternalApp) {
             waitingForExternalApp = false
+            app.isStartingExternalApp = false
             TemporaryFileProvider.instance.wipe()
         }
     }

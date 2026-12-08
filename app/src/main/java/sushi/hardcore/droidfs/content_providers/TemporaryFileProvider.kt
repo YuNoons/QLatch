@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.util.Log
-import android.webkit.MimeTypeMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -18,6 +17,7 @@ import sushi.hardcore.droidfs.EncryptedFileProvider
 import sushi.hardcore.droidfs.VolumeManager
 import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.util.AndroidUtils
+import sushi.hardcore.droidfs.util.MimeTypeUtils
 import sushi.hardcore.droidfs.util.Wiper
 import java.io.File
 import java.util.UUID
@@ -69,9 +69,13 @@ class TemporaryFileProvider : ContentProvider() {
         if (!encryptedFileProvider.exportFile(exportedFile, volume)) {
             return null
         }
-        return Uri.withAppendedPath(BASE_URI, UUID.randomUUID().toString()).also {
-            files[it] = ProvidedFile(exportedFile, size, volumeId)
-        }
+        val displayName = File(exportedFile.path).name
+        return BASE_URI.buildUpon()
+            .appendPath("${UUID.randomUUID()}-$displayName")
+            .build()
+            .also {
+                files[it] = ProvidedFile(exportedFile, size, volumeId)
+            }
     }
 
     override fun query(
@@ -105,7 +109,7 @@ class TemporaryFileProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String = files[uri]?.file?.path?.let {
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(it).extension)
+        MimeTypeUtils.fromFileName(File(it).name, "application/octet-stream")
     } ?: "application/octet-stream"
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
