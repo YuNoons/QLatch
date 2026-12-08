@@ -33,7 +33,6 @@
     <string name="storage_perm_denied_msg">QLatch לא יכול לעבוד ללא הרשאת אחסון.</string>
     <string name="get_size_failed">אחזור גודל הקובץ נכשל.</string>
     <string name="parent_folder">תיקיית אב</string>
-    <string name="empty_volume_path">אנא הזן נתיב לאמצעי אחסון</string>
     <string name="empty_volume_name">הזן שם לאמצעי אחסון</string>
     <string name="external_open">פתח עם אפליקציה חיצונית</string>
     <string name="single_delete_confirm">האם אתה בטוח שברצונך למחוק %s ?</string>
@@ -102,9 +101,6 @@
     <string name="loading_msg_open">פותח אמצעי אחסון…</string>
     <string name="loading_msg_export">מייצא קבצים…</string>
     <string name="query_cursor_null_error_msg">לא הצלחתי לגשת לקובץ הזה.</string>
-    <string name="about">אודות</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">מאגר QLatch ב- GitHub. קוד מקור, תיעוד, מעקב אחר באגים…</string>
     <string name="share">שתף</string>
     <string name="decrypt_files">ייצא/פענח</string>
     <string name="copy_failed">העתקת %s נכשלה.</string>
@@ -133,7 +129,6 @@
     <string name="image_saved_successfully">השינויים בתמונה נשמרו בהצלחה.</string>
     <string name="file_write_failed">כתיבת הקובץ נכשלה.</string>
     <string name="error_not_a_volume">אמצעי אחסון מוצפן לא זוהה. אנא בדוק את הנתיב שנבחר.</string>
-    <string name="version">גרסא</string>
     <string name="error_cipher_null">שגיאה: הסיסמא ריקה.</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">נראה שהוספת טביעת אצבע חדשה. הגיבוב של סיסמאות שמורות הפך לבלתי שמיש.</string>
@@ -186,9 +181,7 @@
     <string name="delete_volume">מחק אמצעי אחסון</string>
     <string name="hidden_volume_description">אחסן את אמצעי האחסון באחסון הפנימי של QLatch</string>
     <string name="error_is_file">שגיאה: קובץ בשם זה כבר קיים</string>
-    <string name="volume_path_label">הזן נתיב לאמצעי אחסון:</string>
     <string name="volume_name_label">הזן שם לאמצעי אחסון:</string>
-    <string name="volume_path_hint">נתיב אמצעי אחסון</string>
     <string name="volume_name_hint">שם אמצעי אחסון</string>
     <string name="password_label">הזן את הסיסמא של האמצעי אחסון:</string>
     <string name="password_confirmation_label">חזור שנית על הסיסמא:</string>
@@ -239,9 +232,7 @@
     <string name="volume_type_inaccessible">(%s, לא נגיש)</string>
     <string name="io_error">שגיאת קלט/פלט.</string>
     <string name="use_fingerprint">השתמש בטביעת אצבע במקום בסיסמה הנוכחית</string>
-    <string name="remember_volume">זכור אמצעי אחסון</string>
     <string name="open_volume">פתח אמצעי אחסון</string>
-    <string name="choose_existing_volume">אנא בחר אמצעי אחסון קיים</string>
     <string name="volume_unlocked">אמצעי אחסון פתוח</string>
     <string name="lock_volume">נעל אמצעי אחסון</string>
     <string name="lock">נעל</string>

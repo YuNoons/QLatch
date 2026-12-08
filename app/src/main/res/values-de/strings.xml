@@ -33,7 +33,6 @@
     <string name="storage_perm_denied_msg">QLatch kann ohne Speicherberechtigung nicht funktionieren</string>
     <string name="get_size_failed">Fehlgeschlagen beim Abrufen der Dateigröße.</string>
     <string name="parent_folder">Übergeordneter Ordner</string>
-    <string name="empty_volume_path">Bitte geben Sie den Volume-Pfad ein</string>
     <string name="empty_volume_name">Bitte geben Sie den Datenträgernamen ein</string>
     <string name="external_open">Öffnen mit externer Anwendung</string>
     <string name="single_delete_confirm">Sind Sie sicher, dass Sie %s löschen wollen?</string>
@@ -101,9 +100,6 @@
     <string name="loading_msg_open">Datenträger öffnen…</string>
     <string name="loading_msg_export">Dateien exportieren…</string>
     <string name="query_cursor_null_error_msg">Zugriff auf diese Datei nicht möglich</string>
-    <string name="about">Über uns</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">Das QLatch-Repository auf GitHub. Quellcode, Dokumentation, Bugtracker…</string>
     <string name="share">Share</string>
     <string name="decrypt_files">Exportieren/Entschlüsseln</string>
     <string name="copy_failed">Kopie von %s fehlgeschlagen.</string>
@@ -132,7 +128,6 @@
     <string name="image_saved_successfully">Bildänderungen erfolgreich gespeichert.</string>
     <string name="file_write_failed">Fehler beim Schreiben der Datei.</string>
     <string name="error_not_a_volume">Verschlüsselter Datenträger nicht erkannt. Bitte überprüfen Sie den gewählten Pfad.</string>
-    <string name="version">Version</string>
     <string name="error_cipher_null">Fehler: Chiffre ist null</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">Es sieht so aus, als hätten Sie einen neuen Fingerabdruck hinzugefügt. Der Hash der gespeicherten Passwörter ist unbrauchbar geworden.</string>
@@ -185,9 +180,7 @@
     <string name="delete_volume">Datenträger löschen</string>
     <string name="hidden_volume_description">Das Volume im internen QLatch-Speicher speichern</string>
     <string name="error_is_file">Fehler: Datei existiert</string>
-    <string name="volume_path_label">Wählen Sie den Pfad zum Volume:</string>
     <string name="volume_name_label">Geben Sie den Namen des Datenträgers ein:</string>
-    <string name="volume_path_hint">Datenträgerpfad</string>
     <string name="volume_name_hint">Datenträgername</string>
     <string name="password_label">Geben Sie das Volume-Passwort ein:</string>
     <string name="password_confirmation_label">Wiederholen Sie das Passwort:</string>
@@ -238,9 +231,7 @@
     <string name="volume_type_inaccessible">(%s, unzugänglich)</string>
     <string name="io_error">I/O Fehler.</string>
     <string name="use_fingerprint">Fingerabdruck anstelle des aktuellen Passworts verwenden</string>
-    <string name="remember_volume">Volumen merken</string>
     <string name="open_volume">Laufwerk öffnen</string>
-    <string name="choose_existing_volume">Bitte wählen Sie einen vorhandenen Datenträger</string>
     <string name="volume_unlocked">Volumen entsperrt</string>
     <string name="lock_volume">Datenträger sperren</string>
     <string name="lock">Sperren</string>

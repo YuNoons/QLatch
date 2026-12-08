@@ -7,7 +7,7 @@ package sushi.hardcore.droidfs
  * "QLatch"). The repository must publish releases with an attached .apk asset.
  */
 object UpdateConfig {
-    const val GITHUB_OWNER = "CHANGE_ME_GITHUB_OWNER"
+    const val GITHUB_OWNER = "YuNoons"
     const val GITHUB_REPO = "QLatch"
 
     const val LATEST_RELEASE_API =

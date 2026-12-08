@@ -33,7 +33,6 @@
     <string name="storage_perm_denied_msg">QLatch ne peut pas fonctionner sans l\'autorisation d\'accès au stockage.</string>
     <string name="get_size_failed">Impossible de récupérer la taille du fichier.</string>
     <string name="parent_folder">Dossier parent</string>
-    <string name="empty_volume_path">Veuillez saisir le chemin du volume</string>
     <string name="empty_volume_name">Veuillez saisir le nom du volume</string>
     <string name="external_open">Ouvrir avec une application externe</string>
     <string name="single_delete_confirm">Voulez-vous vraiment supprimer %s ?</string>
@@ -101,11 +100,6 @@
     <string name="loading_msg_open">Ouverture du volume…</string>
     <string name="loading_msg_export">Exportation des fichiers…</string>
     <string name="query_cursor_null_error_msg">Impossible d\'accéder à ce fichier</string>
-    <string name="about">À propos</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">Le dépôt QLatch sur GitHub. Code source, documentation, suivi des bogues…</string>
-    <string name="tangled">Tangled</string>
-    <string name="tangled_summary">Le dépôt QLatch sur Tangled. Contrairement à GitHub, Tangled est fédéré et entièrement libre. Code source, documentation, suivi des bogues…</string>
     <string name="share">Partager</string>
     <string name="decrypt_files">Exporter/Déchiffrer</string>
     <string name="copy_failed">Échec de la copie de %s.</string>
@@ -136,7 +130,6 @@
     <string name="image_saved_successfully">Modifications de l\'image enregistrées avec succès.</string>
     <string name="file_write_failed">Impossible d\'écrire le fichier.</string>
     <string name="error_not_a_volume">Volume chiffré non reconnu. Vérifiez le chemin sélectionné.</string>
-    <string name="version">Version</string>
     <string name="error_cipher_null">Erreur : le chiffrement est null</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">Il semble que vous ayez ajouté une nouvelle empreinte digitale. Les hachages de mots de passe enregistrés sont devenus inutilisables.</string>
@@ -191,9 +184,7 @@
     <string name="delete_volume">Supprimer le volume</string>
     <string name="hidden_volume_description">Stocker le volume dans le stockage interne de QLatch</string>
     <string name="error_is_file">Erreur : le fichier existe</string>
-    <string name="volume_path_label">Sélectionnez le chemin du volume :</string>
     <string name="volume_name_label">Saisissez le nom du volume :</string>
-    <string name="volume_path_hint">Chemin du volume</string>
     <string name="volume_name_hint">Nom du volume</string>
     <string name="password_label">Saisissez le mot de passe du volume :</string>
     <string name="password_confirmation_label">Répétez le mot de passe :</string>
@@ -244,9 +235,7 @@
     <string name="volume_type_inaccessible">(%s, inaccessible)</string>
     <string name="io_error">Erreur d\'entrée/sortie.</string>
     <string name="use_fingerprint">Utiliser l\'empreinte digitale au lieu du mot de passe actuel</string>
-    <string name="remember_volume">Mémoriser le volume</string>
     <string name="open_volume">Ouvrir le volume</string>
-    <string name="choose_existing_volume">Veuillez choisir un volume existant</string>
     <string name="volume_unlocked">Volume déverrouillé</string>
     <string name="lock_volume">Verrouiller le volume</string>
     <string name="lock">Verrouiller</string>
@@ -292,8 +281,6 @@
     <string name="lock_on_screen_lock">Verrouiller les volumes quand l\'écran est verrouillé</string>
     <string name="gocryptfs_details">Rapide, mais ne masque ni la taille des fichiers ni la structure des dossiers</string>
     <string name="cryfs_details">Plus lent, mais protège les métadonnées et empêche les attaques par remplacement</string>
-    <string name="or">ou</string>
-    <string name="enter_volume_path">Saisissez le chemin du volume</string>
     <string name="more_options">Plus d\'options</string>
     <string name="take_photos_repeatedly">Prendre des photos en continu</string>
     <string name="choose_quality">Choisissez la qualité :</string>

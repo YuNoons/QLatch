@@ -34,7 +34,6 @@
     <string name="storage_perm_denied_msg">没有存储权限时QLatch无法工作</string>
     <string name="get_size_failed">无法获取文件的大小</string>
     <string name="parent_folder">上一级文件夹</string>
-    <string name="empty_volume_path">输入卷的路径</string>
     <string name="empty_volume_name">输入卷的名称</string>
     <string name="external_open">使用外部软件打开</string>
     <string name="single_delete_confirm">确认删除%s?</string>
@@ -102,9 +101,6 @@
     <string name="loading_msg_open">正在开启卷…</string>
     <string name="loading_msg_export">导出文件…</string>
     <string name="query_cursor_null_error_msg">无法访问文件</string>
-    <string name="about">关于</string>
-    <string name="github">Github</string>
-    <string name="github_summary">QLatch在Github上的仓库。存有源码，文档以及BUG追踪等</string>
     <string name="share">分享</string>
     <string name="decrypt_files">导出</string>
     <string name="copy_failed">复制%s失败</string>
@@ -133,7 +129,6 @@
     <string name="image_saved_successfully">图片改动已经成功保存</string>
     <string name="file_write_failed">写入文件失败</string>
     <string name="error_not_a_volume">加密卷未能被识别，请检查路径</string>
-    <string name="version">版本</string>
     <string name="error_cipher_null">错误: 密文为空</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">看起来你添加了新的指纹。原有的密码哈希将失效</string>
@@ -186,9 +181,7 @@
     <string name="delete_volume">删除卷</string>
     <string name="hidden_volume_description">在QLatch的私有文件夹中存放该卷</string>
     <string name="error_is_file">出错: 文件已存在</string>
-    <string name="volume_path_label">选择加密卷的路径:</string>
     <string name="volume_name_label">输入卷的名称:</string>
-    <string name="volume_path_hint">卷的路径</string>
     <string name="volume_name_hint">卷的名称</string>
     <string name="password_label">输入卷的密码:</string>
     <string name="password_confirmation_label">再次输入密码:</string>
@@ -239,9 +232,7 @@
     <string name="volume_type_inaccessible">(%s, 不可访问)</string>
     <string name="io_error">I/O出错</string>
     <string name="use_fingerprint">使用指纹替代当前密码</string>
-    <string name="remember_volume">记住卷</string>
     <string name="open_volume">打开卷</string>
-    <string name="choose_existing_volume">请选择一个已存在的卷</string>
     <string name="volume_unlocked">卷已锁定</string>
     <string name="lock_volume">锁定卷</string>
     <string name="lock">锁定</string>

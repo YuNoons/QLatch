@@ -32,7 +32,6 @@
     <string name="storage_perm_denied_msg">QLatch não pode funcionar sem permissão ao armazenamento.</string>
     <string name="get_size_failed">Falha na recuperação do tamanho do arquivo.</string>
     <string name="parent_folder">Pasta principal</string>
-    <string name="empty_volume_path">Por favor, digite a localização do volume</string>
     <string name="empty_volume_name">Por favor, digite o nome do volume</string>
     <string name="external_open">Abrir com app externo</string>
     <string name="single_delete_confirm">Você tem certeza que quer excluir %s?</string>
@@ -100,9 +99,6 @@
     <string name="loading_msg_open">Abrindo o volume…</string>
     <string name="loading_msg_export">Exportando os arquivos…</string>
     <string name="query_cursor_null_error_msg">Não foi possível acessar este arquivo</string>
-    <string name="about">Sobre</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">O repositório do QLatch no GitHub. Código-fonte, documentação, rastreador de falhas…</string>
     <string name="share">Compartilhar</string>
     <string name="decrypt_files">Exportar/Descriptografar</string>
     <string name="copy_failed">Falha ao copiar o %s .</string>
@@ -127,7 +123,6 @@
     <string name="ask_save_img_rotated">A imagem foi alternada. Você deseja salvar estas mudanças e substituir a imagem original?</string>
     <string name="image_saved_successfully">Mudanças na imagem salva com sucesso.</string>
     <string name="file_write_failed">Falha ao salvar o arquivo.</string>
-    <string name="version">Versão</string>
     <string name="error_cipher_null">Erro, o cipher é nulo</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">Parece que você adicionou uma nova impressão digital. O hash da senha salva virou inutilizável.</string>
@@ -176,9 +171,7 @@
     <string name="delete_volume">Remover o volume</string>
     <string name="hidden_volume_description">Manter o volume no armazenamento interno do QLatch</string>
     <string name="error_is_file">Erro: arquivo existe</string>
-    <string name="volume_path_label">Selecione o caminho do volume:</string>
     <string name="volume_name_label">Digite o nome do volume:</string>
-    <string name="volume_path_hint">Caminho do volume</string>
     <string name="volume_name_hint">Nome do volume</string>
     <string name="password_label">Digite a senha do volume:</string>
     <string name="password_confirmation_label">Repita a senha:</string>

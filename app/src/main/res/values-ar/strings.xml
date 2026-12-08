@@ -32,7 +32,6 @@
     <string name="storage_perm_denied_msg">إن QLatch لا يمكنه العمل بدون صلاحبات التخزين.</string>
     <string name="get_size_failed">لقد فشلت عملية استرداد حجم الملف.</string>
     <string name="parent_folder">المجلد الأصلي</string>
-    <string name="empty_volume_path">رجاءاً أدخل مسار المجلد المشفر</string>
     <string name="empty_volume_name">رجاءاً أدخل اسم المجلد المشفر</string>
     <string name="external_open">فتح بتطبيق خارجي</string>
     <string name="single_delete_confirm">هل أنت متأكد من حذف %s ?</string>
@@ -100,9 +99,6 @@
     <string name="loading_msg_open">جاري فتح المجلد المشفر…</string>
     <string name="loading_msg_export">تصدير الملفات…</string>
     <string name="query_cursor_null_error_msg">تعذر الوصول إلى هذا الملف</string>
-    <string name="about">حول</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">مستودع QLatch على GitHub. شفرة المصدر ، الوثائق ، تعقب الأخطاء…</string>
     <string name="share">مشاركة</string>
     <string name="decrypt_files">تصدير / فك تشفير</string>
     <string name="copy_failed">نسخة من %s فشلت.</string>
@@ -131,7 +127,6 @@
     <string name="image_saved_successfully">تم حفظ تغييرات الصورة بنجاح.</string>
     <string name="file_write_failed">فشل كتابة الملف.</string>
     <string name="error_not_a_volume">لم يتم التعرف على المجلد المشفر. رجاءاً تحقق من المسار المحدد.</string>
-    <string name="version">إصدار</string>
     <string name="error_cipher_null">تشفير الخطأ فارغ</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">يبدو أنك أضفت بصمة إصبع جديدة. أصبحت تجزئة كلمات المرور المحفوظة غير قابلة للاستخدام.</string>
@@ -183,9 +178,7 @@
     <string name="delete_volume">حذف المجلد المشفر</string>
     <string name="hidden_volume_description">قم بتخزين المجلد المشفر في وحدة تخزين QLatch الداخلية</string>
     <string name="error_is_file">خطأ: الملف موجود بالفعل</string>
-    <string name="volume_path_label">حدد المسار الخاص بالمجلد المشفر:</string>
     <string name="volume_name_label">أدخل اسم المجلد المشفر:</string>
-    <string name="volume_path_hint">مسار المجلد المشفر</string>
     <string name="volume_name_hint">أسم المجلد المشفر</string>
     <string name="password_label">أدخل كلمة المرور الخاصة بالمجلد المشفر:</string>
     <string name="password_confirmation_label">أعد كتابة كلمة المرور:</string>
@@ -233,9 +226,7 @@
     <string name="file_op_delete_msg">جاري حذف الملفات…</string>
     <string name="io_error">خطأ في الإدخال والإخراج.</string>
     <string name="use_fingerprint">استخدم بصمة الأصبع بدلا من كلمة المرور الحالية</string>
-    <string name="remember_volume">تذكر المجلد المشفر</string>
     <string name="open_volume">فتح المجلد المشفر</string>
-    <string name="choose_existing_volume">برجاء اختيار مجلد مشفر مسبق تم إنشاءه مسبقاً</string>
     <string name="volume_unlocked">المجلد مفتوح</string>
     <string name="lock_volume">قفل المجلد</string>
     <string name="lock">قفل</string>

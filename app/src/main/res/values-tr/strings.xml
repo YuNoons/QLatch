@@ -33,7 +33,6 @@
     <string name="storage_perm_denied_msg">QLatch, depolama izinleri olmadan çalışamaz.</string>
     <string name="get_size_failed">Dosya boyutu alınamadı.</string>
     <string name="parent_folder">Ana klasör</string>
-    <string name="empty_volume_path">Lütfen birim yolunu girin</string>
     <string name="empty_volume_name">Lütfen birim adını girin</string>
     <string name="external_open">Harici uygulamayla aç</string>
     <string name="single_delete_confirm">Silmek istediğimizden emin misiniz: %s</string>
@@ -101,9 +100,6 @@
     <string name="loading_msg_open">Birim açılıyor…</string>
     <string name="loading_msg_export">Dosyalar dışa aktarılıyor…</string>
     <string name="query_cursor_null_error_msg">Bu dosyaya erişilemiyor</string>
-    <string name="about">Hakkında</string>
-    <string name="github">GitHub</string>
-    <string name="github_summary">QLatch Github deposu. Kaynak kodu, dokümantasyon, hata izleyici…</string>
     <string name="share">Paylaş</string>
     <string name="decrypt_files">Dışa aktar/Şifre çöz</string>
     <string name="copy_failed">Kopyalanamadı: %s</string>
@@ -132,7 +128,6 @@
     <string name="image_saved_successfully">Resim değişiklikleri başarıyla kaydedildi.</string>
     <string name="file_write_failed">Dosya yazılamadı.</string>
     <string name="error_not_a_volume">Şifrelenmiş birim tanınmadı. Lütfen seçilen yolu kontrol edin.</string>
-    <string name="version">Versiyon</string>
     <string name="error_cipher_null">Hata şifre boş</string>
     <string name="key_permanently_invalidated_exception">KeyPermanentlyInvalidatedException</string>
     <string name="key_permanently_invalidated_exception_msg">Yeni bir parmak izi eklemişsiniz gibi görünüyor. Kaydedilen şifrelerin hash değeri kullanılamaz hale geldi.</string>
@@ -185,9 +180,7 @@
     <string name="delete_volume">Birimi sil</string>
     <string name="hidden_volume_description">Birimi QLatch dahili deposunda saklayın</string>
     <string name="error_is_file">Hata: dosya zaten mevcut</string>
-    <string name="volume_path_label">Birimin yolunu seçin:</string>
     <string name="volume_name_label">Birimin adını girin:</string>
-    <string name="volume_path_hint">Birim yolu</string>
     <string name="volume_name_hint">Birim adı</string>
     <string name="password_label">Birim şifresini girin:</string>
     <string name="password_confirmation_label">Şifreyi tekrarlayın:</string>
@@ -238,9 +231,7 @@
     <string name="volume_type_inaccessible">(%s, erişilemez)</string>
     <string name="io_error">I/O hatası.</string>
     <string name="use_fingerprint">Mevcut şifre yerine parmak izini kullan</string>
-    <string name="remember_volume">Birimi hatırla</string>
     <string name="open_volume">Birimi aç</string>
-    <string name="choose_existing_volume">Lütfen mevcut bir birimi seçin</string>
     <string name="volume_unlocked">Birimin kilidi açıldı</string>
     <string name="lock_volume">Birimi kilitle</string>
     <string name="lock">Kilitle</string>

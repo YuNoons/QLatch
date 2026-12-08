@@ -6,8 +6,13 @@ build
 .cxx
 /app/release
 .gradle
+.kotlin/
 local.properties
 .idea/
+keystore.properties
+*.jks
+*.keystore
+*.p12
 *.apk
 *.ap_
 *.dex
