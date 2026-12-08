@@ -401,6 +401,11 @@
     <string name="intent_volume_save_and_open">Добавить и открыть</string>
     <string name="intent_volume_open_once">Открыть без сохранения</string>
     <string name="volume_save_error">Не удалось сохранить том</string>
+    <string name="volume_locked">Том заблокирован.</string>
+    <string name="volume_closed_during_op">Том был заблокирован до начала операции. Разблокируйте его и попробуйте снова.</string>
+    <string name="create_volume_open_failed">Том был создан, но не удалось его открыть. Незавершённый том удалён, данные не зашифрованы. Попробуйте ещё раз.</string>
+    <string name="create_volume_target_not_empty">В папке назначения «%s» уже есть файлы или другой зашифрованный том. Выберите другое имя или место.</string>
+    <string name="operation_in_progress_wait">Шифрование ещё выполняется. Его можно отменить из уведомления об операции.</string>
     <string name="intent_volume_not_found">Не удалось определить зашифрованный том QLatch для этого файла. Откройте папку тома внутри QLatch или создайте файл-маркер .qlatch.</string>
     <string name="create_volume_marker">Создать файл-маркер (.qlatch)</string>
     <string name="volume_marker_created">Маркер «%s» создан в папке тома. Нажмите на него в любом проводнике, чтобы сразу открыть окно разблокировки тома.</string>

@@ -48,11 +48,55 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     private val lockOnScreenLock by lockOnScreenLockDelegate
     var isExporting = false
     var isStartingExternalApp = false
+
+    /**
+     * True while the app is in the foreground (between [onResume] and [onStop] of
+     * ProcessLifecycleOwner).
+     */
+    private var isAppInForeground = false
+
+    /**
+     * Number of critical volume operations (volume creation + first import of the
+     * source data) currently running.
+     *
+     * While such an operation is running, the volumes involved must NOT be closed:
+     * closing them cancels the import coroutine in the middle, which used to silently
+     * kill the whole completion flow (no "delete the original folder?" dialog, no error,
+     * half-encrypted volume left in the list). This is a deliberate, short-lived
+     * exception to the auto-lock policy: as soon as the last operation finishes, the
+     * standard closing rules apply again (immediately if the app is already in background).
+     */
+    private var volumeOperationCount = 0
+    val isVolumeOperationInProgress: Boolean
+        get() = volumeOperationCount > 0
+
+    fun beginVolumeOperation() {
+        volumeOperationCount++
+    }
+
+    fun endVolumeOperation() {
+        if (volumeOperationCount > 0) {
+            volumeOperationCount--
+        }
+        if (volumeOperationCount == 0 && !isAppInForeground) {
+            // The operation finished while the app was in background: apply the
+            // auto-lock rules that were postponed because of it.
+            if (!usfBackground) {
+                volumeManager.closeAll()
+            }
+            if (!usfBackground || !isExporting) {
+                TemporaryFileProvider.instance.wipe()
+            }
+            updateServicesStates()
+        }
+    }
     private val screenLockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && (lockOnScreenLock || !usfBackground)) {
-                volumeManager.closeAll()
-                TemporaryFileProvider.instance.wipe()
+                if (!isVolumeOperationInProgress) {
+                    volumeManager.closeAll()
+                    TemporaryFileProvider.instance.wipe()
+                }
             }
         }
     }
@@ -105,17 +149,26 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     }
 
     override fun onResume(owner: LifecycleOwner) {
+        isAppInForeground = true
         isStartingExternalApp = false
     }
 
     override fun onStop(owner: LifecycleOwner) {
-        if (!isStartingExternalApp) {
-            if (!usfBackground) {
-                volumeManager.closeAll()
-            }
-            if (!usfBackground || !isExporting) {
-                TemporaryFileProvider.instance.wipe()
-            }
+        isAppInForeground = false
+        if (isStartingExternalApp) {
+            return
+        }
+        if (isVolumeOperationInProgress) {
+            // A volume creation / first import is still running in the file operation
+            // service. Closing the volumes now would cancel it halfway. The normal
+            // background policy is applied by endVolumeOperation() as soon as it finishes.
+            return
+        }
+        if (!usfBackground) {
+            volumeManager.closeAll()
+        }
+        if (!usfBackground || !isExporting) {
+            TemporaryFileProvider.instance.wipe()
         }
     }
 }

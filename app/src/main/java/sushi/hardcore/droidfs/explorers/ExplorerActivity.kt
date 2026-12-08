@@ -51,7 +51,12 @@ class ExplorerActivity : BaseExplorerActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.let { resultIntent ->
                 val srcVolumeId = resultIntent.getIntExtra("volumeId", -1)
-                val srcEncryptedVolume = app.volumeManager.getVolume(srcVolumeId)!!
+                val srcEncryptedVolume = app.volumeManager.getVolume(srcVolumeId)
+                if (srcEncryptedVolume == null) {
+                    // The source volume was locked while picking from it
+                    Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+                    return@let
+                }
                 val path = resultIntent.getStringExtra("path")
                 if (path == null) { // multiple elements
                     val paths = resultIntent.getStringArrayListExtra("paths")

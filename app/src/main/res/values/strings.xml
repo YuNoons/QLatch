@@ -410,6 +410,11 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="intent_volume_save_and_open">Add &amp; open</string>
     <string name="intent_volume_open_once">Open once</string>
     <string name="volume_save_error">Could not save the volume</string>
+    <string name="volume_locked">The volume is locked.</string>
+    <string name="volume_closed_during_op">The volume was locked before the operation could start. Unlock it and try again.</string>
+    <string name="create_volume_open_failed">The volume was created but could not be opened. The incomplete volume was removed and nothing was encrypted. Please try again.</string>
+    <string name="create_volume_target_not_empty">The destination "%s" already contains files or another encrypted volume. Choose another name or location.</string>
+    <string name="operation_in_progress_wait">Encryption is still in progress. You can cancel it from the operation notification.</string>
     <string name="intent_volume_not_found">Could not locate a QLatch encrypted volume for this file. Open the volume folder inside QLatch or create a .qlatch marker file.</string>
     <string name="create_volume_marker">Create quick-open marker (.qlatch)</string>
     <string name="volume_marker_created">Marker \"%s\" created inside the volume folder. Tap it in any file manager to unlock this volume.</string>

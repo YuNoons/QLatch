@@ -2,6 +2,7 @@ package sushi.hardcore.droidfs.add_volume
 
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -117,8 +118,9 @@ class SelectFolderFragment : PickTargetFragment() {
             if (volumeType == EncryptedVolume.GOCRYPTFS_VOLUME_TYPE) R.string.gocryptfs
             else R.string.cryfs
         )
+        // compare paths with symlink resolution (/sdcard/X vs /storage/emulated/0/X)
         val saved = volumeDatabase.getVolumes().firstOrNull { savedVolume ->
-            !savedVolume.isHidden && PathUtils.normalizePath(savedVolume.name) == PathUtils.normalizePath(path)
+            !savedVolume.isHidden && PathUtils.isSamePath(savedVolume.name, path)
         }
         if (saved != null) {
             showSummary(
@@ -148,9 +150,27 @@ class SelectFolderFragment : PickTargetFragment() {
         )
         showWarning(null)
         setAction(R.string.add_and_open) {
-            volumeDatabase.saveVolume(volumeData)
-            with(activity as AddVolumeActivity) {
-                openVolume(volumeData, true)
+            if (volumeDatabase.saveVolume(volumeData)) {
+                with(activity as AddVolumeActivity) {
+                    openVolume(volumeData, true)
+                }
+            } else {
+                // Already in the list under another path spelling: open that entry
+                // instead of doing nothing.
+                val existing = volumeDatabase.getVolumes().firstOrNull { savedVolume ->
+                    !savedVolume.isHidden && PathUtils.isSamePath(savedVolume.name, path)
+                }
+                if (existing != null) {
+                    with(activity as AddVolumeActivity) {
+                        openVolume(existing, true)
+                    }
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.volume_save_error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
     }

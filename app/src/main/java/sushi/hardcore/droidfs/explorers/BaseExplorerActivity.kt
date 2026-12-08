@@ -103,7 +103,15 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
         app = application as VolumeManagerApp
         volumeName = intent.getStringExtra("volumeName") ?: ""
         volumeId = intent.getIntExtra("volumeId", -1)
-        encryptedVolume = app.volumeManager.getVolume(volumeId)!!.also { finishOnClose(it) }
+        val volume = app.volumeManager.getVolume(volumeId)
+        if (volume == null) {
+            // The volume was locked (auto-lock on screen off / background) before this
+            // screen could start. Show a clear message instead of crashing.
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        encryptedVolume = volume.also { finishOnClose(it) }
         sortOrderEntries = resources.getStringArray(R.array.sort_orders_entries)
         sortOrderValues = resources.getStringArray(R.array.sort_orders_values)
         foldersFirst = sharedPrefs.getBoolean("folders_first", true)

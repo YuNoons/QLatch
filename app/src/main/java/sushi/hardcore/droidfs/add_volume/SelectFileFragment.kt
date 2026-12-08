@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.RadioButton
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -291,10 +292,21 @@ class SelectFileFragment : PickTargetFragment() {
             } else {
                 val volumeType = EncryptedVolume.getVolumeType(volumePath)
                 val volumeData = VolumeData(VolumeData.newUuid(), volumePath, false, volumeType)
-                if (volumeDatabase.saveVolume(volumeData)) {
-                    with(activity as AddVolumeActivity) {
-                        openVolume(volumeData, true)
+                // If the volume is already in the list under another path spelling,
+                // open that entry instead of silently doing nothing.
+                val toOpen = if (volumeDatabase.saveVolume(volumeData)) {
+                    volumeData
+                } else {
+                    volumeDatabase.getVolumes().firstOrNull { savedVolume ->
+                        !savedVolume.isHidden && PathUtils.isSamePath(savedVolume.name, volumePath)
                     }
+                }
+                if (toOpen != null) {
+                    with(activity as AddVolumeActivity) {
+                        openVolume(toOpen, true)
+                    }
+                } else {
+                    Toast.makeText(requireContext(), R.string.volume_save_error, Toast.LENGTH_SHORT).show()
                 }
             }
         }

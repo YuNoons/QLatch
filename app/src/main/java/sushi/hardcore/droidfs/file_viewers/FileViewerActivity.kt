@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -63,9 +64,14 @@ abstract class FileViewerActivity : BaseActivity() {
             fileViewerViewModel.filePath = intent.getStringExtra("path")!!
         }
         originalParentPath = PathUtils.getParentPath(fileViewerViewModel.filePath!!)
-        encryptedVolume = (application as VolumeManagerApp).volumeManager.getVolume(
-            volumeId
-        )!!
+        val volume = (application as VolumeManagerApp).volumeManager.getVolume(volumeId)
+        if (volume == null) {
+            // The volume was locked before the viewer could start
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        encryptedVolume = volume
         finishOnClose(encryptedVolume)
         viewFile()
     }

@@ -28,6 +28,14 @@ class GocryptfsVolume(private val sessionID: Int): EncryptedVolume() {
         private const val VOLUME_CREATOR = "QLatch"
         private const val MAX_KERNEL_WRITE = 128*1024
         const val CONFIG_FILE_NAME = "gocryptfs.conf"
+        /** [createAndOpenVolume] result: the volume could not be created. */
+        const val CREATE_RESULT_FAILED = -2
+        /**
+         * [createAndOpenVolume] result: the volume was created on disk but could not
+         * be opened afterwards. The caller must treat this as an error: continuing as
+         * if nothing happened used to leave an empty, unusable volume in the list.
+         */
+        const val CREATE_RESULT_OPEN_FAILED = -1
         private external fun nativeCreateVolume(
             root_cipher_dir: String,
             password: ByteArray,
@@ -46,6 +54,13 @@ class GocryptfsVolume(private val sessionID: Int): EncryptedVolume() {
             returnedHash: ByteArray?
         ): Boolean
 
+        /**
+         * Creates and opens a new volume.
+         *
+         * @return the session id (>= 0) on success, [CREATE_RESULT_OPEN_FAILED] if the
+         * volume was created but could not be opened, or [CREATE_RESULT_FAILED] if the
+         * creation itself failed.
+         */
         fun createAndOpenVolume(
             root_cipher_dir: String,
             password: ByteArray,
@@ -53,8 +68,8 @@ class GocryptfsVolume(private val sessionID: Int): EncryptedVolume() {
             xchacha: Int,
             returnedHash: ByteArray?,
             volume: ObjRef<EncryptedVolume?>
-        ): Boolean {
-            return when (val result = nativeCreateVolume(
+        ): Int {
+            return nativeCreateVolume(
                 root_cipher_dir,
                 password,
                 plainTextNames,
@@ -62,15 +77,11 @@ class GocryptfsVolume(private val sessionID: Int): EncryptedVolume() {
                 ScryptDefaultLogN,
                 VOLUME_CREATOR,
                 returnedHash,
-            )) {
-                -1 -> {
-                    Log.e("gocryptfs", "Failed to open volume after creation")
-                    true
-                }
-                -2 -> false
-                else -> {
+            ).also { result ->
+                if (result >= 0) {
                     volume.value = GocryptfsVolume(result)
-                    true
+                } else if (result == CREATE_RESULT_OPEN_FAILED) {
+                    Log.e("gocryptfs", "Failed to open volume after creation")
                 }
             }
         }
