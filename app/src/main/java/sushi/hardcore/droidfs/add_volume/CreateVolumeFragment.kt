@@ -1,9 +1,6 @@
 package sushi.hardcore.droidfs.add_volume
 
 import android.annotation.SuppressLint
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
@@ -12,15 +9,13 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import sushi.hardcore.droidfs.file_operations.TaskResult
-import sushi.hardcore.droidfs.util.PathUtils
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import sushi.hardcore.droidfs.BuildConfig
 import sushi.hardcore.droidfs.Constants
 import sushi.hardcore.droidfs.FingerprintProtector
@@ -30,6 +25,7 @@ import sushi.hardcore.droidfs.Theme
 import sushi.hardcore.droidfs.VolumeData
 import sushi.hardcore.droidfs.VolumeDatabase
 import sushi.hardcore.droidfs.VolumeManagerApp
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import sushi.hardcore.droidfs.databinding.FileSystemRadioBinding
 import sushi.hardcore.droidfs.databinding.FragmentCreateVolumeBinding
 import sushi.hardcore.droidfs.filesystems.CryfsVolume
@@ -38,12 +34,47 @@ import sushi.hardcore.droidfs.filesystems.GocryptfsVolume
 import sushi.hardcore.droidfs.util.Compat
 import sushi.hardcore.droidfs.util.ObjRef
 import sushi.hardcore.droidfs.util.UIUtils
-import sushi.hardcore.droidfs.util.ZipUtils
+import sushi.hardcore.droidfs.util.PathUtils
 import java.io.File
 import java.util.Arrays
 
+/**
+ * Creates a new encrypted volume (gocryptfs or CryFS) at the given path, opens it,
+ * saves it to the main volume list and hands the rest of the flow (import of the
+ * source folder or file, "delete the originals?" question, share, explorer) over to
+ * [AddVolumeActivity.onVolumeCreated].
+ */
 class CreateVolumeFragment: Fragment() {
     internal data class FileSystemInfo(val nameResource: Int, val detailsResource: Int, val ciphersResource: Int)
+
+    /**
+     * Outcome of the volume creation task.
+     */
+    private enum class CreateStatus {
+        /** Created, opened and saved: continue the flow in the activity. */
+        SUCCESS,
+        /** The creation itself failed (bad path, existing volume, engine error). */
+        CREATE_FAILED,
+        /**
+         * The volume was created on disk but could not be opened afterwards.
+         * The incomplete volume was rolled back (removed from disk) and NOT saved:
+         * the user can simply retry. Previously this case was reported as success,
+         * which left an empty, unusable volume in the main list.
+         */
+        OPEN_FAILED,
+        /** The destination already contains files (or another volume). */
+        TARGET_NOT_EMPTY,
+        /** The source folder could not be moved aside to free its original path. */
+        SOURCE_MOVE_FAILED,
+    }
+
+    private class CreateResult(
+        val status: CreateStatus,
+        val volumeType: Byte = -1,
+        val targetName: String? = null,
+        val sourceFolderPath: String? = null,
+        val deleteSourceAfterImport: Boolean = false,
+    )
 
     companion object {
         private const val KEY_THEME_VALUE = "theme"
@@ -55,6 +86,7 @@ class CreateVolumeFragment: Fragment() {
         private const val KEY_SOURCE_FILE_URI = "source_file_uri"
         private const val KEY_SOURCE_FILE_PATH = "source_file_path"
         private const val KEY_SOURCE_FILE_NAME = "source_file_name"
+        private const val KEY_REPLACE_SOURCE_FOLDER = "replace_source_folder"
 
         private val GOCRYPTFS_INFO = FileSystemInfo(
             R.string.gocryptfs,
@@ -77,6 +109,7 @@ class CreateVolumeFragment: Fragment() {
             sourceFileUri: String? = null,
             sourceFilePath: String? = null,
             sourceFileName: String? = null,
+            replaceSourceFolder: Boolean = false,
         ): CreateVolumeFragment {
             return CreateVolumeFragment().apply {
                 arguments = Bundle().apply {
@@ -97,6 +130,7 @@ class CreateVolumeFragment: Fragment() {
                     if (sourceFileName != null) {
                         putString(KEY_SOURCE_FILE_NAME, sourceFileName)
                     }
+                    putBoolean(KEY_REPLACE_SOURCE_FOLDER, replaceSourceFolder)
                 }
             }
         }
@@ -109,12 +143,15 @@ class CreateVolumeFragment: Fragment() {
     private var isHiddenVolume: Boolean = false
     private var usfFingerprint: Boolean = false
     private var sourceFolderToEncrypt: String? = null
+    private var replaceSourceFolder: Boolean = false
+    private var sourceFolderDeleteAfterImport: Boolean = false
     private var sourceFileUri: String? = null
     private var sourceFilePath: String? = null
     private var sourceFileName: String? = null
     private lateinit var volumeDatabase: VolumeDatabase
     private var fingerprintProtector: FingerprintProtector? = null
     private var hashStorageReset = false
+    private lateinit var filesDirPath: String
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -132,13 +169,15 @@ class CreateVolumeFragment: Fragment() {
             isHiddenVolume = arguments.getBoolean(KEY_IS_HIDDEN)
             usfFingerprint = arguments.getBoolean(KEY_USF_FINGERPRINT)
             sourceFolderToEncrypt = arguments.getString(KEY_SOURCE_FOLDER)
+            replaceSourceFolder = arguments.getBoolean(KEY_REPLACE_SOURCE_FOLDER)
             sourceFileUri = arguments.getString(KEY_SOURCE_FILE_URI)
             sourceFilePath = arguments.getString(KEY_SOURCE_FILE_PATH)
             sourceFileName = arguments.getString(KEY_SOURCE_FILE_NAME)
             arguments.getBoolean(KEY_PIN_PASSWORDS)
         }
+        filesDirPath = requireContext().filesDir.path
         volumeDatabase = VolumeDatabase(requireContext())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             fingerprintProtector = FingerprintProtector.new(requireActivity(), volumeDatabase)
         }
         if (!usfFingerprint || fingerprintProtector == null) {
@@ -211,6 +250,30 @@ class CreateVolumeFragment: Fragment() {
         return fileSystemInfos.first { it.nameResource == checkedId }
     }
 
+    /**
+     * Removes the files written by a failed creation attempt, so no half-created
+     * volume directory is left behind:
+     *  - if the directory did not exist before the attempt, it is removed entirely;
+     *  - if it existed (the "create volume here" flow always uses an empty folder),
+     *    only the engine's own files are removed.
+     */
+    private fun isCreationStillNeeded(): Boolean {
+        return isAdded &&
+            activity?.isFinishing == false &&
+            activity?.isDestroyed == false
+    }
+
+    private fun rollbackCreatedVolume(dirExistedBefore: Boolean) {
+        val dir = File(volumePath)
+        if (dirExistedBefore) {
+            listOf(GocryptfsVolume.CONFIG_FILE_NAME, CryfsVolume.CONFIG_FILE_NAME).forEach {
+                File(dir, it).delete()
+            }
+        } else {
+            PathUtils.recursiveRemoveDirectory(dir)
+        }
+    }
+
     private fun createVolume() {
         val password = UIUtils.encodeEditTextContent(binding.editPassword)
         val passwordConfirm = UIUtils.encodeEditTextContent(binding.editPasswordConfirm)
@@ -226,330 +289,262 @@ class CreateVolumeFragment: Fragment() {
                 null
             }
             val encryptedVolume = ObjRef<EncryptedVolume?>(null)
-            object: LoadingTask<Byte>(requireActivity() as AppCompatActivity, R.string.loading_msg_create) {
-                private fun generateResult(success: Boolean, volumeType: Byte): Byte {
-                    return if (success) {
-                        volumeType
-                    } else {
-                        -1
-                    }
-                }
+            val useGocryptfs = getSelectedFileSystemInfo() == GOCRYPTFS_INFO
+            object: LoadingTask<CreateResult>(requireActivity() as AppCompatActivity, R.string.loading_msg_create) {
 
-                override suspend fun doTask(): Byte {
+                override suspend fun doTask(): CreateResult {
                     val volumeFile = File(volumePath)
-                    if (!volumeFile.exists())
-                        volumeFile.mkdirs()
-                    val result = if (getSelectedFileSystemInfo() == GOCRYPTFS_INFO) {
-                        val xchacha = when (binding.spinnerCipher.selectedItemPosition) {
-                            0 -> -1   // auto
-                            1 -> 0    // AES-GCM
-                            else -> 1 // XChaCha20-Poly1305
+                    val originalSourceDir = sourceFolderToEncrypt?.let { File(it) }
+                    var movedSourceDir: File? = null
+                    var keepMovedSource = false
+                    try {
+                        if (replaceSourceFolder && originalSourceDir != null) {
+                            val sourceParent = originalSourceDir.parentFile
+                            if (sourceParent == null || !sourceParent.canWrite()) {
+                                return CreateResult(CreateStatus.SOURCE_MOVE_FAILED)
+                            }
+                            var tempDir = File(
+                                sourceParent,
+                                ".${originalSourceDir.name}.qlatch-tmp-${System.currentTimeMillis()}"
+                            )
+                            var attempt = 0
+                            while (tempDir.exists()) {
+                                tempDir = File(
+                                    sourceParent,
+                                    ".${originalSourceDir.name}.qlatch-tmp-${System.currentTimeMillis()}-${attempt++}"
+                                )
+                            }
+                            if (!originalSourceDir.renameTo(tempDir)) {
+                                return CreateResult(CreateStatus.SOURCE_MOVE_FAILED)
+                            }
+                            movedSourceDir = tempDir
                         }
-                        generateResult(GocryptfsVolume.createAndOpenVolume(
-                            volumePath,
-                            password,
-                            false,
-                            xchacha,
-                            returnedHash?.apply {
+                        val dirExistedBefore = volumeFile.exists()
+                        // Pre-checks with clear errors instead of generic engine failures
+                        if (dirExistedBefore && !volumeFile.isDirectory) {
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        if (!dirExistedBefore) {
+                            if (!volumeFile.mkdirs()) {
+                                return CreateResult(CreateStatus.CREATE_FAILED, targetName = volumeFile.name)
+                            }
+                        }
+                        if (EncryptedVolume.getVolumeType(volumePath) >= 0) {
+                            // there is already an encrypted volume at this path
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        val children = volumeFile.list()
+                        if (children != null && children.isNotEmpty()) {
+                            // A new volume may only be created in an empty (or fresh)
+                            // directory. This also catches races with another process.
+                            return CreateResult(CreateStatus.TARGET_NOT_EMPTY, targetName = volumeFile.name)
+                        }
+                        if (useGocryptfs) {
+                            val xchacha = when (binding.spinnerCipher.selectedItemPosition) {
+                                0 -> -1   // auto
+                                1 -> 0    // AES-GCM
+                                else -> 1 // XChaCha20-Poly1305
+                            }
+                            val hashBuffer = returnedHash?.apply {
                                 value = ByteArray(GocryptfsVolume.KeyLen)
-                            }?.value,
-                            encryptedVolume,
-                        ), EncryptedVolume.GOCRYPTFS_VOLUME_TYPE)
-                    } else {
-                        encryptedVolume.value = CryfsVolume.create(
-                            volumePath,
-                            CryfsVolume.getLocalStateDir(activity.filesDir.path),
-                            password,
-                            returnedHash,
-                            resources.getStringArray(R.array.cryfs_encryption_ciphers)[binding.spinnerCipher.selectedItemPosition],
-                        )
-                        generateResult(encryptedVolume.value != null, EncryptedVolume.CRYFS_VOLUME_TYPE)
-                    }
-                    Arrays.fill(password, 0)
-                    return result
-                }
-            }.startTask(lifecycleScope) { result ->
-                if (result.compareTo(-1) == 0) {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.error)
-                        .setMessage(R.string.create_volume_failed)
-                        .setPositiveButton(R.string.ok, null)
-                        .show()
-                } else {
-                    val volumeName = if (isHiddenVolume) File(volumePath).name else volumePath
-                    val volume = VolumeData(VolumeData.newUuid(), volumeName, isHiddenVolume, result)
-                    // The new volume is ALWAYS saved to the main list, so it is
-                    // still there after an app restart and can be removed by the user.
-                    var isVolumeSaved = false
-                    volumeDatabase.apply {
-                        if (isVolumeSaved(volumeName, isHiddenVolume)) // cleaning old saved path
-                            removeVolume(volume)
-                        isVolumeSaved = saveVolume(volume)
-                    }
-                    val volumeId = encryptedVolume.value?.let {
-                        (activity?.application as VolumeManagerApp).volumeManager.insert(it, volume)
-                    }
-                    @SuppressLint("NewApi") // if fingerprintProtector is null checkboxSavePassword is hidden
-                    if (isVolumeSaved && binding.checkboxSavePassword.isChecked && returnedHash != null) {
-                        fingerprintProtector!!.let {
-                            it.listener = object : FingerprintProtector.Listener {
-                                override fun onHashStorageReset() {
-                                    hashStorageReset = true
-                                    // retry
-                                    it.savePasswordHash(volume, returnedHash.value!!)
-                                }
-                                override fun onPasswordHashDecrypted(hash: ByteArray) {} // shouldn't happen here
-                                override fun onPasswordHashSaved() {
-                                    Arrays.fill(returnedHash.value!!, 0)
-                                    onVolumeCreated(volumeId, volume, isVolumeSaved)
-                                }
-                                override fun onFailed(pending: Boolean) {
-                                    if (!pending) {
-                                        Arrays.fill(returnedHash.value!!, 0)
-                                        onVolumeCreated(volumeId, volume, isVolumeSaved)
+                            }?.value
+                            val result = GocryptfsVolume.createAndOpenVolume(
+                                volumePath,
+                                password,
+                                false,
+                                xchacha,
+                                hashBuffer,
+                                encryptedVolume,
+                            )
+                            Arrays.fill(password, 0)
+                            return when {
+                                result >= 0 -> {
+                                    if (!isCreationStillNeeded() ||
+                                        !currentCoroutineContext().isActive
+                                    ) {
+                                        encryptedVolume.value?.closeVolume()
+                                        encryptedVolume.value = null
+                                        rollbackCreatedVolume(dirExistedBefore)
+                                        CreateResult(CreateStatus.CREATE_FAILED)
+                                    } else {
+                                        keepMovedSource = true
+                                        CreateResult(
+                                            CreateStatus.SUCCESS,
+                                            EncryptedVolume.GOCRYPTFS_VOLUME_TYPE,
+                                            sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                            deleteSourceAfterImport = replaceSourceFolder,
+                                        )
                                     }
                                 }
+                                result == GocryptfsVolume.CREATE_RESULT_OPEN_FAILED -> {
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.OPEN_FAILED)
+                                }
+                                else -> {
+                                    // creation failed: remove anything the engine may
+                                    // have written so the destination stays clean
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.CREATE_FAILED)
+                                }
                             }
-                            it.savePasswordHash(volume, returnedHash.value!!)
-                        }
-                    } else {
-                        onVolumeCreated(volumeId, volume, isVolumeSaved)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun onVolumeCreated(id: Int?, volume: VolumeData, isVolumeSaved: Boolean) {
-        val addActivity = activity as? AddVolumeActivity ?: return
-        if (!isVolumeSaved) {
-            // The volume could not be saved to the list (database error): inform
-            // the user instead of silently continuing.
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.volume_save_error),
-                Toast.LENGTH_LONG
-            ).show()
-        }
-        if (id == null) {
-            addActivity.finish()
-            return
-        }
-        val srcFolder = sourceFolderToEncrypt
-        if (srcFolder != null) {
-            importSourceFolder(id, volume, addActivity, srcFolder)
-        } else if (sourceFileUri != null) {
-            importSourceFile(id, volume, addActivity)
-        } else {
-            addActivity.startExplorer(id, volume.shortName)
-        }
-    }
-
-    private fun importSourceFolder(id: Int, volume: VolumeData, addActivity: AddVolumeActivity, srcPath: String) {
-        val service = addActivity.fileOperationService
-        if (service == null) {
-            // The service binding has not completed (or was dropped): never silently
-            // open an empty volume pretending the folder was encrypted.
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.error)
-                .setMessage(getString(R.string.encrypt_folder_service_unavailable))
-                .setCancelable(false)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    addActivity.startExplorer(id, volume.shortName)
-                }
-                .show()
-            return
-        }
-        val srcDir = File(srcPath)
-        lifecycleScope.launch {
-            val importRes = service.importLocalDirectory(id, "/", srcDir)
-            when (importRes.taskResult.state) {
-                TaskResult.State.SUCCESS -> {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.encrypt_folder_done_title)
-                        .setMessage(getString(R.string.encrypt_folder_delete_source_msg, srcDir.name, importRes.importedFileCount))
-                        .setCancelable(false)
-                        .setPositiveButton(R.string.delete_originals) { _, _ ->
-                            val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
-                            Toast.makeText(
-                                requireContext(),
-                                if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .setNegativeButton(R.string.keep_originals) { _, _ ->
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .show()
-                }
-                TaskResult.State.FAILED -> {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.error)
-                        .setMessage(getString(R.string.encrypt_folder_partial_error, importRes.taskResult.failedItem ?: srcDir.name))
-                        .setPositiveButton(R.string.ok) { _, _ ->
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .show()
-                }
-                TaskResult.State.ERROR -> {
-                    importRes.taskResult.showErrorAlertDialog(requireContext())
-                    addActivity.startExplorer(id, volume.shortName)
-                }
-                TaskResult.State.CANCELLED -> {
-                    // Tell the user the new volume is incomplete instead of
-                    // silently opening it as if everything had been encrypted.
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.warning)
-                        .setMessage(getString(
-                            R.string.encrypt_folder_cancelled,
-                            importRes.importedFileCount,
-                            importRes.totalFileCount,
-                        ))
-                        .setPositiveButton(R.string.ok) { _, _ ->
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .show()
-                }
-            }
-        }
-    }
-
-    /**
-     * Single-file encryption flow: imports the file, offers to delete the
-     * original, then offers to send the volume as a ZIP archive so another
-     * QLatch user can decrypt it with the same password.
-     */
-    private fun importSourceFile(id: Int, volume: VolumeData, addActivity: AddVolumeActivity) {
-        val service = addActivity.fileOperationService
-        val fileUri = sourceFileUri!!
-        val fileName = sourceFileName ?: PathUtils.getFilenameFromURI(requireContext(), Uri.parse(fileUri)) ?: "file"
-        if (service == null) {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.error)
-                .setMessage(getString(R.string.encrypt_folder_service_unavailable))
-                .setCancelable(false)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    addActivity.startExplorer(id, volume.shortName)
-                }
-                .show()
-            return
-        }
-        val dstPath = PathUtils.pathJoin("/", fileName)
-        lifecycleScope.launch {
-            val result = service.importFilesFromUris(id, listOf(dstPath), listOf(Uri.parse(fileUri)))
-            when (result.state) {
-                TaskResult.State.SUCCESS -> {
-                    askDeleteOriginalFileThenShare(id, volume, addActivity)
-                }
-                TaskResult.State.FAILED -> {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.error)
-                        .setMessage(getString(R.string.import_failed, fileName))
-                        .setPositiveButton(R.string.ok) { _, _ ->
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .show()
-                }
-                TaskResult.State.ERROR -> {
-                    result.showErrorAlertDialog(requireContext())
-                    addActivity.startExplorer(id, volume.shortName)
-                }
-                TaskResult.State.CANCELLED -> {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.warning)
-                        .setMessage(getString(R.string.encrypt_file_cancelled))
-                        .setPositiveButton(R.string.ok) { _, _ ->
-                            addActivity.startExplorer(id, volume.shortName)
-                        }
-                        .show()
-                }
-            }
-        }
-    }
-
-    private fun askDeleteOriginalFileThenShare(id: Int, volume: VolumeData, addActivity: AddVolumeActivity) {
-        val srcPath = sourceFilePath
-        val srcFile = srcPath?.let { File(it) }
-        if (srcFile != null && srcFile.exists() && srcFile.canWrite()) {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.file_encrypted_done_title)
-                .setMessage(getString(R.string.file_encrypted_delete_source_msg, srcFile.name, volume.shortName))
-                .setCancelable(false)
-                .setPositiveButton(R.string.delete_originals) { _, _ ->
-                    val deleted = srcFile.delete()
-                    Toast.makeText(
-                        requireContext(),
-                        if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    offerShareVolumeZip(id, volume, addActivity)
-                }
-                .setNegativeButton(R.string.keep_originals) { _, _ ->
-                    offerShareVolumeZip(id, volume, addActivity)
-                }
-                .show()
-        } else {
-            offerShareVolumeZip(id, volume, addActivity)
-        }
-    }
-
-    /**
-     * Transfer scenario: pack the whole volume folder into a ZIP, share it
-     * with any app, and explain to the recipient how to open it.
-     */
-    private fun offerShareVolumeZip(id: Int, volume: VolumeData, addActivity: AddVolumeActivity) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.send_volume_title)
-            .setMessage(getString(R.string.send_volume_msg, volume.shortName))
-            .setPositiveButton(R.string.send_volume_zip) { _, _ ->
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val sharedDir = File(requireContext().cacheDir, "shared_volumes")
-                    sharedDir.mkdirs()
-                    val zipFile = File(sharedDir, "${volume.shortName}.zip")
-                    val ok = ZipUtils.zipDirectory(
-                        File(volume.getFullPath(addActivity.filesDir.path)),
-                        zipFile
-                    )
-                    withContext(Dispatchers.Main) {
-                        if (!isAdded) return@withContext
-                        if (!ok) {
-                            Toast.makeText(requireContext(), R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
-                            addActivity.startExplorer(id, volume.shortName)
-                            return@withContext
-                        }
-                        val uri = try {
-                            FileProvider.getUriForFile(
-                                requireContext(),
-                                "${requireContext().packageName}.file_provider",
-                                zipFile
-                            )
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (uri == null) {
-                            Toast.makeText(requireContext(), R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
                         } else {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/zip"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                putExtra(Intent.EXTRA_SUBJECT, "${volume.shortName}.zip")
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            try {
-                                startActivity(Intent.createChooser(shareIntent, getString(R.string.share_chooser)))
-                            } catch (e: Exception) {
-                                Toast.makeText(requireContext(), R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
+                            encryptedVolume.value = CryfsVolume.create(
+                                volumePath,
+                                CryfsVolume.getLocalStateDir(filesDirPath),
+                                password,
+                                returnedHash,
+                                resources.getStringArray(R.array.cryfs_encryption_ciphers)[binding.spinnerCipher.selectedItemPosition],
+                            )
+                            Arrays.fill(password, 0)
+                            return if (encryptedVolume.value != null) {
+                                if (!isCreationStillNeeded() ||
+                                    !currentCoroutineContext().isActive
+                                ) {
+                                    encryptedVolume.value?.closeVolume()
+                                    encryptedVolume.value = null
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.CREATE_FAILED)
+                                } else {
+                                    keepMovedSource = true
+                                    CreateResult(
+                                        CreateStatus.SUCCESS,
+                                        EncryptedVolume.CRYFS_VOLUME_TYPE,
+                                        sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                        deleteSourceAfterImport = replaceSourceFolder,
+                                    )
+                                }
+                            } else {
+                                rollbackCreatedVolume(dirExistedBefore)
+                                CreateResult(CreateStatus.CREATE_FAILED)
                             }
                         }
-                        addActivity.startExplorer(id, volume.shortName)
+                    } finally {
+                        // If creation failed, put the original folder back where it was.
+                        if (!keepMovedSource && movedSourceDir != null && originalSourceDir != null) {
+                            movedSourceDir.renameTo(originalSourceDir)
+                        }
+                    }
+                }
+            }.startTask(lifecycleScope) { result ->
+                if (!isAdded) {
+                    if (result.status == CreateStatus.SUCCESS) {
+                        encryptedVolume.value?.closeVolume()
+                        encryptedVolume.value = null
+                        val movedPath = result.sourceFolderPath
+                        val originalPath = sourceFolderToEncrypt
+                        GlobalScope.launch(Dispatchers.IO) {
+                            PathUtils.recursiveRemoveDirectory(File(volumePath))
+                            if (result.deleteSourceAfterImport &&
+                                movedPath != null &&
+                                originalPath != null &&
+                                movedPath != originalPath
+                            ) {
+                                File(movedPath).renameTo(File(originalPath))
+                            }
+                        }
+                    }
+                    return@startTask
+                }
+                when (result.status) {
+                    CreateStatus.SUCCESS -> {
+                        sourceFolderToEncrypt = result.sourceFolderPath
+                        sourceFolderDeleteAfterImport = result.deleteSourceAfterImport
+                        onCreated(result.volumeType, encryptedVolume.value, returnedHash)
+                    }
+                    CreateStatus.SOURCE_MOVE_FAILED -> {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.error)
+                            .setMessage(R.string.source_folder_move_failed)
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
+                    CreateStatus.OPEN_FAILED -> {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.error)
+                            .setMessage(R.string.create_volume_open_failed)
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
+                    CreateStatus.CREATE_FAILED -> {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.error)
+                            .setMessage(R.string.create_volume_failed)
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
+                    CreateStatus.TARGET_NOT_EMPTY -> {
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.error)
+                            .setMessage(getString(R.string.create_volume_target_not_empty, result.targetName ?: volumePath))
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
                     }
                 }
             }
-            .setNegativeButton(R.string.not_now) { _, _ ->
-                addActivity.startExplorer(id, volume.shortName)
+        }
+    }
+
+    private fun onCreated(volumeType: Byte, openedVolume: EncryptedVolume?, returnedHash: ObjRef<ByteArray?>?) {
+        val addActivity = activity as? AddVolumeActivity
+        if (addActivity == null || !isAdded) {
+            // The fragment died with its activity: close the native session so the
+            // volume does not stay open invisibly.
+            openedVolume?.closeVolume()
+            return
+        }
+        val volumeName = if (isHiddenVolume) File(volumePath).name else volumePath
+        val volume = VolumeData(VolumeData.newUuid(), volumeName, isHiddenVolume, volumeType)
+        // The new volume is ALWAYS saved to the main list, so it is still there after
+        // an app restart and can be removed by the user. upsertVolume() also refreshes
+        // a stale row pointing at the same path (wrong engine type or old fingerprint
+        // hash) instead of failing and leaving it behind.
+        val isVolumeSaved = volumeDatabase.upsertVolume(volume)
+        val volumeId = openedVolume?.let {
+            (addActivity.application as? VolumeManagerApp)?.volumeManager?.insert(it, volume)
+        }
+        if (volumeId == null) {
+            openedVolume?.closeVolume()
+            addActivity.onVolumeCreated(volume, null, isVolumeSaved, null, null, null, null)
+            return
+        }
+        @SuppressLint("NewApi") // if fingerprintProtector is null checkboxSavePassword is hidden
+        if (isVolumeSaved && binding.checkboxSavePassword.isChecked && returnedHash != null) {
+            fingerprintProtector!!.let {
+                it.listener = object : FingerprintProtector.Listener {
+                    override fun onHashStorageReset() {
+                        hashStorageReset = true
+                        // retry
+                        it.savePasswordHash(volume, returnedHash.value!!)
+                    }
+                    override fun onPasswordHashDecrypted(hash: ByteArray) {} // shouldn't happen here
+                    override fun onPasswordHashSaved() {
+                        Arrays.fill(returnedHash.value!!, 0)
+                        addActivity.onVolumeCreated(
+                            volume, volumeId, isVolumeSaved,
+                            sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                            sourceFolderDeleteAfterImport,
+                        )
+                    }
+                    override fun onFailed(pending: Boolean) {
+                        if (!pending) {
+                            Arrays.fill(returnedHash.value!!, 0)
+                            addActivity.onVolumeCreated(
+                                volume, volumeId, isVolumeSaved,
+                                sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                                sourceFolderDeleteAfterImport,
+                            )
+                        }
+                    }
+                }
+                it.savePasswordHash(volume, returnedHash.value!!)
             }
-            .show()
+        } else {
+            addActivity.onVolumeCreated(
+                volume, volumeId, isVolumeSaved,
+                sourceFolderToEncrypt, sourceFileUri, sourceFilePath, sourceFileName,
+                sourceFolderDeleteAfterImport,
+            )
+        }
     }
 
     override fun onStop() {

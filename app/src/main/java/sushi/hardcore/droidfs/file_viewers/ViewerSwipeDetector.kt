@@ -33,7 +33,7 @@ class ViewerSwipeDetector(
                 ev.rawY >= location[1] && ev.rawY < location[1] + view.height
         }
     }
-    private val minDistancePx = 115f * context.resources.displayMetrics.density
+    private val minDistancePx = 80f * context.resources.displayMetrics.density
     private var downX = 0f
     private var downY = 0f
     private var tracking = false
@@ -53,7 +53,7 @@ class ViewerSwipeDetector(
                 tracking = false
             }
             MotionEvent.ACTION_UP -> {
-                if (tracking && !multiTouchDetected) {
+                if (tracking && !multiTouchDetected && canSwipe(ev)) {
                     val dx = ev.x - downX
                     val dy = ev.y - downY
                     if (abs(dx) >= minDistancePx && abs(dx) > abs(dy) * 2.2f) {

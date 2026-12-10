@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import com.google.android.material.card.MaterialCardView
@@ -64,7 +65,7 @@ class SelectVolumeFragment : PickTargetFragment() {
 
     override fun onPickButtonClicked() {
         launchPickerWithPermissions {
-            app.isStartingExternalApp = true
+            app.markExternalAppLaunched()
             PathUtils.safePickDirectory(pickDirectory, requireContext())
         }
     }
@@ -99,9 +100,10 @@ class SelectVolumeFragment : PickTargetFragment() {
             if (volumeType == EncryptedVolume.GOCRYPTFS_VOLUME_TYPE) R.string.gocryptfs
             else R.string.cryfs
         )
-        // try to find the volume in the saved list (compare normalized paths)
+        // try to find the volume in the saved list (compare paths, resolving
+        // symlinks: /sdcard/X and /storage/emulated/0/X are the same volume)
         val saved = volumeDatabase.getVolumes().firstOrNull { savedVolume ->
-            !savedVolume.isHidden && PathUtils.normalizePath(savedVolume.name) == PathUtils.normalizePath(path)
+            !savedVolume.isHidden && PathUtils.isSamePath(savedVolume.name, path)
         }
         if (saved != null) {
             showSummary(
@@ -135,11 +137,21 @@ class SelectVolumeFragment : PickTargetFragment() {
                         openVolume(volumeData, true)
                     }
                 } else {
-                    // already saved by name (canonical form may differ): open the saved one
-                    volumeDatabase.getVolume(path, false)?.let { savedVolume ->
+                    // Already in the list under another path spelling: open that entry
+                    // instead of doing nothing.
+                    val existing = volumeDatabase.getVolumes().firstOrNull { savedVolume ->
+                        !savedVolume.isHidden && PathUtils.isSamePath(savedVolume.name, path)
+                    }
+                    if (existing != null) {
                         with(activity as AddVolumeActivity) {
-                            openVolume(savedVolume, true)
+                            openVolume(existing, true)
                         }
+                    } else {
+                        Toast.makeText(
+                            requireContext(),
+                            R.string.volume_save_error,
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }

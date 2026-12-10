@@ -45,6 +45,15 @@ abstract class SelectableAdapter<T>(private val onSelectionChanged: (Int) -> Uni
         notifyItemChanged(position)
     }
 
+    fun selectOnly(position: Int) {
+        if (position !in getItems().indices) return
+        val previous = selectedItems
+        selectedItems = hashSetOf(position)
+        previous.forEach { notifyItemChanged(it) }
+        notifyItemChanged(position)
+        onSelectionChanged(selectedItems.size)
+    }
+
     fun selectAll() {
         for (i in getItems().indices) {
             if (!selectedItems.contains(i) && isSelectable(i)) {

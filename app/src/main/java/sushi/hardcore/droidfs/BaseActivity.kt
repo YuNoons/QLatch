@@ -53,6 +53,11 @@ open class BaseActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        (application as? VolumeManagerApp)?.onActivityResumedAfterExternalLaunch()
+    }
+
     @ColorInt
     fun currentAccentColor(): Int = ThemeAccentHelper.getAccentColor(this, theme)
 

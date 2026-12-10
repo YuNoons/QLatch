@@ -132,6 +132,12 @@ class SettingsActivity : BaseActivity() {
             }
 
             // GitHub self-update
+            findPreference<SwitchPreferenceCompat>("auto_check_updates")?.setOnPreferenceChangeListener { _, checked ->
+                if (checked == true) {
+                    UpdateManager.checkForUpdates(requireActivity() as BaseActivity, manual = false)
+                }
+                true
+            }
             findPreference<Preference>("check_updates_now")?.setOnPreferenceClickListener {
                 UpdateManager.checkForUpdates(requireActivity() as BaseActivity, manual = true)
                 true

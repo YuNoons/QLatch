@@ -24,10 +24,13 @@ import sushi.hardcore.droidfs.MainActivity
 import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.SettingsActivity
 import sushi.hardcore.droidfs.adapters.IconTextDialogAdapter
+import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
 import sushi.hardcore.droidfs.file_operations.OperationFile
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.PathUtils
 import sushi.hardcore.droidfs.widgets.EditTextDialog
+import java.text.DateFormat
+import java.util.Date
 
 class ExplorerActivity : BaseExplorerActivity() {
     companion object {
@@ -51,7 +54,12 @@ class ExplorerActivity : BaseExplorerActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.let { resultIntent ->
                 val srcVolumeId = resultIntent.getIntExtra("volumeId", -1)
-                val srcEncryptedVolume = app.volumeManager.getVolume(srcVolumeId)!!
+                val srcEncryptedVolume = app.volumeManager.getVolume(srcVolumeId)
+                if (srcEncryptedVolume == null) {
+                    // The source volume was locked while picking from it
+                    Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+                    return@let
+                }
                 val path = resultIntent.getStringExtra("path")
                 if (path == null) { // multiple elements
                     val paths = resultIntent.getStringArrayListExtra("paths")
@@ -128,7 +136,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             .setTitle(R.string.decrypt_warning_title)
             .setMessage(getString(R.string.decrypt_selected_warning_msg, explorerAdapter.selectedItems.size))
             .setPositiveButton(R.string.decrypt_continue) { _, _ ->
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickExportDirectory, this)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -141,7 +149,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             .setTitle(R.string.decrypt_warning_title)
             .setMessage(getString(R.string.decrypt_volume_warning_msg, volumeName.ifBlank { "QLatch" }))
             .setPositiveButton(R.string.decrypt_continue) { _, _ ->
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickExportVolumeDirectory, this)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -316,11 +324,11 @@ class ExplorerActivity : BaseExplorerActivity() {
                         pickFromOtherVolumes.launch(intent)
                     }
                     "importFiles" -> {
-                        app.isStartingExternalApp = true
+                        app.markExternalAppLaunched()
                         pickFiles.launch(arrayOf("*/*"))
                     }
                     "importFolder" -> {
-                        app.isStartingExternalApp = true
+                        app.markExternalAppLaunched()
                         pickImportDirectory.launch(null)
                     }
                     "createFile" -> {
@@ -353,11 +361,11 @@ class ExplorerActivity : BaseExplorerActivity() {
                 }
             }
             ExplorerActionRegistry.ACTION_IMPORT_FILES -> {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 pickFiles.launch(arrayOf("*/*"))
             }
             ExplorerActionRegistry.ACTION_IMPORT_FOLDER -> {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickImportDirectory, this)
             }
             ExplorerActionRegistry.ACTION_OPEN_EXTERNAL -> {
@@ -456,8 +464,18 @@ class ExplorerActivity : BaseExplorerActivity() {
             if (intent == null) {
                 onExportFailed(error!!)
             } else {
-                app.isStartingExternalApp = true
-                startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
+                app.markExternalAppLaunched()
+                try {
+                    startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
+                } catch (_: Exception) {
+                    app.cancelExternalAppLaunch()
+                    TemporaryFileProvider.instance.wipe()
+                    MaterialAlertDialogBuilder(this@ExplorerActivity)
+                        .setTitle(R.string.error)
+                        .setMessage(R.string.open_with_app_missing)
+                        .setPositiveButton(R.string.ok, null)
+                        .show()
+                }
             }
             app.isExporting = false
         }
@@ -518,10 +536,78 @@ class ExplorerActivity : BaseExplorerActivity() {
         }
     }
 
-    override fun onExplorerElementLongClick(position: Int) {
-        super.onExplorerElementLongClick(position)
+    override fun onExplorerElementLongClick(position: Int): Boolean {
+        if (position !in explorerElements.indices) return false
+        val element = explorerElements[position]
+        if (!element.isRegularFile) {
+            return super.onExplorerElementLongClick(position)
+        }
         cancelItemAction()
+        unselectAll()
         syncModularActionBar()
+        showFileContextMenu(position, element)
+        return true
+    }
+
+    private fun showFileContextMenu(position: Int, element: ExplorerElement) {
+        val actions = mutableListOf<Pair<Int, () -> Unit>>()
+        actions.add(R.string.open to { openFileElement(element) })
+        actions.add(R.string.open_in_another_app to {
+            confirmOpenInAnotherApp(element.fullPath, element.stat.size)
+        })
+        actions.add(R.string.copy_menu_title to {
+            explorerAdapter.selectOnly(position)
+            startCopySelected()
+        })
+        actions.add(R.string.cut to {
+            explorerAdapter.selectOnly(position)
+            startMoveSelected()
+        })
+        if (usf_decrypt) {
+            actions.add(R.string.action_bar_export to {
+                explorerAdapter.selectOnly(position)
+                confirmExportSelected()
+            })
+        }
+        if (usf_share) {
+            actions.add(R.string.share to {
+                explorerAdapter.selectOnly(position)
+                shareSelectedFiles()
+            })
+        }
+        actions.add(R.string.remove to {
+            explorerAdapter.selectOnly(position)
+            confirmDeleteSelected()
+        })
+        actions.add(R.string.properties to { showFileProperties(element) })
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(element.name)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
+                actions[which].second()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showFileProperties(element: ExplorerElement) {
+        val modified = DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM,
+            DateFormat.SHORT,
+        ).format(Date(element.stat.mTime))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.properties)
+            .setMessage(
+                getString(
+                    R.string.file_properties_format,
+                    element.name,
+                    element.fullPath,
+                    PathUtils.formatSize(element.stat.size),
+                    modified,
+                )
+            )
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

@@ -71,10 +71,15 @@ class FileOperationService : Service() {
     inner class PendingTask<T>(
         val title: Int,
         val total: Int?,
-        private val getTask: (Int) -> Deferred<T>,
-        private val onStart: (taskId: Int, job: Deferred<T>) -> Unit,
+        private val getTask: (Int) -> Deferred<T>?,
+        private val onStart: (taskId: Int, job: Deferred<T>?) -> Unit,
     ) {
-        fun start(taskId: Int): Deferred<T> = getTask(taskId).also { onStart(taskId, it) }
+        /**
+         * Starts the task. [onStart] is always invoked, with a null job when the task
+         * could not be started (e.g. the volume was closed in the meantime), so that
+         * the waiting coroutine is never left suspended forever.
+         */
+        fun start(taskId: Int) = getTask(taskId).also { onStart(taskId, it) }
     }
 
     private class Task(val notificationBuilder: NotificationCompat.Builder) {
@@ -169,26 +174,36 @@ class FileOperationService : Service() {
     }
 
     private fun processPendingTask() {
-        if (isStarted) {
-            startPendingTask { id, notification ->
-                if (foregroundNotificationId == -1) {
-                    // service started but not in foreground yet
-                    setForeground(id, notification)
-                } else {
-                    // already running in foreground, just add a new notification
-                    notificationManager.notify(id, notification)
+        try {
+            if (isStarted) {
+                startPendingTask { id, notification ->
+                    if (foregroundNotificationId == -1) {
+                        // service started but not in foreground yet
+                        setForeground(id, notification)
+                    } else {
+                        // already running in foreground, just add a new notification
+                        notificationManager.notify(id, notification)
+                    }
                 }
+            } else {
+                ContextCompat.startForegroundService(
+                    this,
+                    Intent(this, FileOperationService::class.java)
+                )
             }
-        } else {
-            ContextCompat.startForegroundService(
-                this,
-                Intent(this, FileOperationService::class.java)
-            )
+        } catch (e: Exception) {
+            // E.g. ForegroundServiceStartNotAllowedException when the system refuses to
+            // start a foreground service from the background. Better than crashing the
+            // whole app; the user can retry the operation.
+            Log.e(TAG, "Failed to launch file operation", e)
         }
     }
 
     /**
      * Start the pending task and create an associated notification.
+     *
+     * Never throws: a failure to start the task (volume closed, unexpected exception)
+     * is reported to the waiting coroutine through a null job instead of crashing the app.
      */
     private fun startPendingTask(showNotification: (id: Int, Notification) -> Unit) {
         val task = pendingTask
@@ -238,7 +253,25 @@ class FileOperationService : Service() {
         showNotification(newTaskId, notificationBuilder.build())
         val state = Task(notificationBuilder)
         tasks[newTaskId] = state
-        state.job = task.start(newTaskId)
+        val job = try {
+            task.start(newTaskId)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start file operation task", e)
+            null
+        }
+        if (job == null) {
+            // The task could not be started (e.g. its volume was closed before the
+            // service actually began): clean up the notification so the waiting
+            // coroutine, resumed with a null job, returns an error result.
+            tasks.remove(newTaskId)
+            notificationManager.cancel(newTaskId)
+            if (tasks.isEmpty()) {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                foregroundNotificationId = -1
+            }
+        } else {
+            state.job = job
+        }
         newTaskId++
     }
 
@@ -287,6 +320,7 @@ class FileOperationService : Service() {
         taskId: Int,
         task: Deferred<T>,
         onCancelled: (suspend () -> Unit)?,
+        onTaskFinished: (() -> Unit)? = null,
     ): TaskResult<out T> {
         return coroutineScope {
             withContext(serviceScope.coroutineContext) {
@@ -310,6 +344,11 @@ class FileOperationService : Service() {
                         val entry = tasks.entries.first()
                         setForeground(entry.key, entry.value.notificationBuilder.build())
                     }
+                    try {
+                        onTaskFinished?.invoke()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "onTaskFinished callback failed", e)
+                    }
                 }
             }
         }
@@ -325,8 +364,9 @@ class FileOperationService : Service() {
     private suspend fun <T> newTask(
         title: Int,
         total: Int?,
-        getTask: (taskId: Int) -> Deferred<T>,
+        getTask: (taskId: Int) -> Deferred<T>?,
         onCancelled: (suspend () -> Unit)?,
+        onTaskFinished: (() -> Unit)? = null,
     ): TaskResult<out T> {
         val startedTask = suspendCoroutine { continuation ->
             val task = PendingTask(title, total, getTask) { taskId, job ->
@@ -343,7 +383,7 @@ class FileOperationService : Service() {
                                 .setTitle(R.string.warning)
                                 .setMessage(R.string.notification_denied_msg)
                                 .setPositiveButton(R.string.settings) { _, _ ->
-                                    (application as VolumeManagerApp).isStartingExternalApp = true
+                                    (application as VolumeManagerApp).markExternalAppLaunched()
                                     activity.startActivity(
                                         Intent(
                                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -362,7 +402,17 @@ class FileOperationService : Service() {
             }
             processPendingTask()
         }
-        return waitForTask(startedTask.first, startedTask.second, onCancelled)
+        val job = startedTask.second ?: run {
+            // The task never started: fire the completion callback so callers relying
+            // on it to release resources do not wait forever.
+            try {
+                onTaskFinished?.invoke()
+            } catch (e: Exception) {
+                Log.e(TAG, "onTaskFinished callback failed", e)
+            }
+            return TaskResult.error(getString(R.string.volume_closed_during_op))
+        }
+        return waitForTask(startedTask.first, job, onCancelled, onTaskFinished)
     }
 
     private suspend fun <T> volumeTask(
@@ -370,13 +420,18 @@ class FileOperationService : Service() {
         total: Int?,
         volumeId: Int,
         onCancelled: (suspend () -> Unit)? = null,
+        onTaskFinished: (() -> Unit)? = null,
         // NOTE: `task` must stay the last parameter: existing call sites pass it as a
         // trailing lambda, and Kotlin trailing lambdas bind to the last parameter.
         task: suspend (taskId: Int, encryptedVolume: EncryptedVolume) -> T,
     ): TaskResult<out T> {
         return newTask(title, total, { taskId ->
-            volumeManger.getCoroutineScope(volumeId).async {
-                task(taskId, getEncryptedVolume(volumeId))
+            // The volume may have been closed between the moment the caller submitted
+            // the task and the moment the service actually starts it. Returning null
+            // (instead of throwing) makes newTask() fail gracefully with an error result.
+            val resources = volumeManger.getVolumeResources(volumeId) ?: return@newTask null
+            resources.scope.async {
+                task(taskId, resources.volume)
             }
         }, if (onCancelled == null) {
             null
@@ -386,7 +441,7 @@ class FileOperationService : Service() {
                     onCancelled()
                 }
             }
-        })
+        }, onTaskFinished)
     }
 
     private suspend fun <T> globalTask(
@@ -545,8 +600,13 @@ class FileOperationService : Service() {
         return null
     }
 
-    suspend fun importFilesFromUris(volumeId: Int, dstPaths: List<String>, uris: List<Uri>): TaskResult<out String?> {
-        return volumeTask(R.string.file_op_import_msg, dstPaths.size, volumeId) { taskId, encryptedVolume ->
+    suspend fun importFilesFromUris(
+        volumeId: Int,
+        dstPaths: List<String>,
+        uris: List<Uri>,
+        onTaskFinished: (() -> Unit)? = null,
+    ): TaskResult<out String?> {
+        return volumeTask(R.string.file_op_import_msg, dstPaths.size, volumeId, onTaskFinished = onTaskFinished) { taskId, encryptedVolume ->
             importFilesFromUris(encryptedVolume, volumeId, dstPaths, uris, taskId)
         }
     }
@@ -833,15 +893,20 @@ class FileOperationService : Service() {
     /**
      * Encrypts all files and subdirectories from a plain local directory [srcDir] into [rootDstPath]
      * inside an already-open encrypted volume. Original files are never modified or deleted here.
+     *
+     * [onTaskFinished] is invoked by the service once the task is over, even if the calling
+     * coroutine was cancelled before that (e.g. its activity was destroyed): use it to release
+     * resources that must outlive the caller.
      */
     suspend fun importLocalDirectory(
         volumeId: Int,
         rootDstPath: String,
         srcDir: File,
+        onTaskFinished: (() -> Unit)? = null,
     ): ImportLocalDirectoryResult {
         var importedCount = 0
         var totalCount = 0
-        val result = volumeTask(R.string.file_op_import_msg, null, volumeId) { taskId, encryptedVolume ->
+        val result = volumeTask(R.string.file_op_import_msg, null, volumeId, onTaskFinished = onTaskFinished) { taskId, encryptedVolume ->
             val dstDirs = ArrayList<String>()
             val srcFiles = ArrayList<File>()
             val dstFiles = ArrayList<String>()

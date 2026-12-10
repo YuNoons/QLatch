@@ -57,8 +57,8 @@ android {
         applicationId "com.qlatch.app"
         minSdkVersion 21
         targetSdkVersion 36
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.1.1"
 
         buildConfigField "boolean", "CRYFS_DISABLED", "${project.ext.disableCryFS}"
         buildConfigField "boolean", "GOCRYPTFS_DISABLED", "${project.ext.disableGocryptfs}"
@@ -128,8 +128,9 @@ androidComponents {
             def abi = abiFilter?.identifier
             def abiCode = abi ? (project.ext.abiCodes[abi] ?: 0) : 0
             def baseVersionCode = output.versionCode.get()
-            output.versionCode.set(baseVersionCode * 10 + abiCode)
-            output.outputFileName.set("QLatch-v${android.defaultConfig.versionName}-${variant.name}-${abi ?: 'universal'}.apk")
+            def finalVersionCode = baseVersionCode * 10 + abiCode
+            output.versionCode.set(finalVersionCode)
+            output.outputFileName.set("QLatch-v${android.defaultConfig.versionName}-code${finalVersionCode}-${variant.name}-${abi ?: 'universal'}.apk")
         }
     }
 }

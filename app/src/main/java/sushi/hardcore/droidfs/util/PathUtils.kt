@@ -83,6 +83,19 @@ object PathUtils {
         return stack.joinToString(SEPARATOR.toString(), if (absolute) SEPARATOR.toString() else "")
     }
 
+    /**
+     * Compares two filesystem paths for equality, resolving symlinks first: the same
+     * physical folder can be reached through different spellings (e.g. "/sdcard/X"
+     * and "/storage/emulated/0/X"), which used to create duplicate volume entries
+     * and made "add & open" silently do nothing when the spelling differed.
+     */
+    fun isSamePath(a: String, b: String): Boolean {
+        if (normalizePath(a) == normalizePath(b)) return true
+        val canonicalA = runCatching { File(a).canonicalPath }.getOrDefault(a)
+        val canonicalB = runCatching { File(b).canonicalPath }.getOrDefault(b)
+        return canonicalA == canonicalB
+    }
+
     fun getFilenameFromURI(context: Context, uri: Uri): String? {
         var result: String? = null
         if (uri.scheme == "content") {

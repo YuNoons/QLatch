@@ -6,6 +6,8 @@
         <item>Name (absteigend)</item>
         <item>Größe (absteigend)</item>
         <item>Datum (absteigend)</item>
+        <item>Typ</item>
+        <item>Typ (absteigend)</item>
     </string-array>
 
     <string-array name="color_names">

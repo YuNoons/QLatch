@@ -6,5 +6,7 @@
         <item>Nome (decres.)</item>
         <item>Tamanho (decres.)</item>
         <item>Data (decres.)</item>
+        <item>Tipo</item>
+        <item>Tipo (decres.)</item>
     </string-array>
 </resources>

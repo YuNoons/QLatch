@@ -14,6 +14,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -34,6 +35,7 @@ import kotlinx.coroutines.yield
 import sushi.hardcore.droidfs.BaseActivity
 import sushi.hardcore.droidfs.Constants
 import sushi.hardcore.droidfs.ExternalAppOpener
+import sushi.hardcore.droidfs.ExternalAppCatalog
 import sushi.hardcore.droidfs.FileOpenRules
 import sushi.hardcore.droidfs.FileShare
 import sushi.hardcore.droidfs.FileTypes
@@ -43,6 +45,7 @@ import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.adapters.ExplorerElementAdapter
 import sushi.hardcore.droidfs.adapters.OpenAsDialogAdapter
 import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
+import sushi.hardcore.droidfs.databinding.DialogSortBinding
 import sushi.hardcore.droidfs.file_operations.FileOperationService
 import sushi.hardcore.droidfs.file_operations.OperationFile
 import sushi.hardcore.droidfs.file_operations.TaskResult
@@ -58,11 +61,13 @@ import sushi.hardcore.droidfs.util.finishOnClose
 import sushi.hardcore.droidfs.widgets.EditTextDialog
 
 open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listener {
-    private lateinit var sortOrderEntries: Array<String>
-    private lateinit var sortOrderValues: Array<String>
     private var foldersFirst = true
     private var mapFolders = true
-    private var currentSortOrderIndex = 0
+    private var currentSortOrder = "name"
+    private val supportedSortOrders = setOf(
+        "name", "size", "date", "type",
+        "name_desc", "size_desc", "date_desc", "type_desc",
+    )
     protected var volumeId = -1
     protected lateinit var encryptedVolume: EncryptedVolume
     protected lateinit var volumeName: String
@@ -103,15 +108,24 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
         app = application as VolumeManagerApp
         volumeName = intent.getStringExtra("volumeName") ?: ""
         volumeId = intent.getIntExtra("volumeId", -1)
-        encryptedVolume = app.volumeManager.getVolume(volumeId)!!.also { finishOnClose(it) }
-        sortOrderEntries = resources.getStringArray(R.array.sort_orders_entries)
-        sortOrderValues = resources.getStringArray(R.array.sort_orders_values)
+        val volume = app.volumeManager.getVolume(volumeId)
+        if (volume == null) {
+            // The volume was locked (auto-lock on screen off / background) before this
+            // screen could start. Show a clear message instead of crashing.
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        encryptedVolume = volume.also { finishOnClose(it) }
         foldersFirst = sharedPrefs.getBoolean("folders_first", true)
         mapFolders = sharedPrefs.getBoolean("map_folders", true)
         loadUnsafeFeatures()
-        currentSortOrderIndex = resources.getStringArray(R.array.sort_orders_values)
-            .indexOf(sharedPrefs.getString(Constants.SORT_ORDER_KEY, "name"))
-            .coerceAtLeast(0)
+        val savedSortOrder = sharedPrefs.getString(Constants.SORT_ORDER_KEY, "name")
+        currentSortOrder = if (savedSortOrder != null && savedSortOrder in supportedSortOrders) {
+            savedSortOrder
+        } else {
+            "name"
+        }
         init()
         recycler_view_explorer = findViewById(R.id.recycler_view_explorer)
         refresher = findViewById(R.id.refresher)
@@ -241,7 +255,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
         val intent = Intent(this, cls).apply {
             putExtra("path", filePath)
             putExtra("volumeId", volumeId)
-            putExtra("sortOrder", sortOrderValues[currentSortOrderIndex])
+            putExtra("sortOrder", currentSortOrder)
         }
         startActivity(intent)
     }
@@ -255,9 +269,28 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
     }
 
     protected fun confirmOpenInAnotherApp(path: String, size: Long) {
-        ExternalAppOpener.confirm(this, path, size, volumeId) {
-            waitingForExternalApp = true
-        }
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+            sortOrder = currentSortOrder,
+            foldersFirst = foldersFirst,
+        )
+    }
+
+    protected fun confirmOpenWithPackage(path: String, size: Long, packageName: String) {
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+            targetPackage = packageName,
+            sortOrder = currentSortOrder,
+            foldersFirst = foldersFirst,
+        )
     }
 
     private fun openInBuiltInViewerOrAsk(explorerElement: ExplorerElement) {
@@ -348,25 +381,44 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
                     changeCurrentDirectory(PathUtils.getParentPath(currentDirectoryPath))
                 }
                 else -> {
-                    when (FileOpenRules.resolveAction(sharedPrefs, fullPath)) {
-                        FileOpenRules.OpenAction.EXTERNAL -> {
-                            confirmOpenInAnotherApp(fullPath, element.stat.size)
-                        }
-                        FileOpenRules.OpenAction.INTERNAL -> {
-                            openInBuiltInViewerOrAsk(element)
-                        }
-                        FileOpenRules.OpenAction.ASK -> {
-                            openInBuiltInViewerOrAsk(element)
-                        }
-                    }
+                    openFileElement(element)
                 }
             }
         }
         invalidateOptionsMenu()
     }
 
-    override fun onExplorerElementLongClick(position: Int) {
+    /**
+     * Resolution order:
+     * 1. An explicit extension override.
+     * 2. The rule for the file category.
+     * 3. The built-in viewer.
+     */
+    protected fun openFileElement(element: ExplorerElement) {
+        val path = element.fullPath
+        val rule = FileOpenRules.resolveEffectiveRule(sharedPrefs, path)
+        when (rule.action) {
+            FileOpenRules.OpenAction.EXTERNAL -> {
+                openFileExternally(element, rule.packageName)
+            }
+            FileOpenRules.OpenAction.INTERNAL,
+            FileOpenRules.OpenAction.ASK -> {
+                openInBuiltInViewerOrAsk(element)
+            }
+        }
+    }
+
+    private fun openFileExternally(element: ExplorerElement, packageName: String?) {
+        if (packageName != null && ExternalAppCatalog.isInstalled(this, packageName)) {
+            confirmOpenWithPackage(element.fullPath, element.stat.size, packageName)
+        } else {
+            confirmOpenInAnotherApp(element.fullPath, element.stat.size)
+        }
+    }
+
+    override fun onExplorerElementLongClick(position: Int): Boolean {
         invalidateOptionsMenu()
+        return false
     }
 
     protected fun unselectAll(notifyChange: Boolean = true) {
@@ -382,7 +434,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
                 it.isParentFolder || it.name.contains(searchQuery, ignoreCase = true)
             }.toMutableList()
         }
-        ExplorerElement.sortBy(sortOrderValues[currentSortOrderIndex], foldersFirst, filtered)
+        ExplorerElement.sortBy(currentSortOrder, foldersFirst, filtered)
         explorerElements = filtered
         unselectAll(false)
         loader.isVisible = false
@@ -476,20 +528,53 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
     }
 
     protected fun openSortDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.sort_order)
-            .setSingleChoiceItems(sortOrderEntries, currentSortOrderIndex) { dialog, which ->
-                currentSortOrderIndex = which
+        val binding = DialogSortBinding.inflate(layoutInflater)
+        val descending = currentSortOrder.endsWith("_desc")
+        val criterion = currentSortOrder.removeSuffix("_desc")
+        binding.radioGroupSortCriterion.check(
+            when (criterion) {
+                "size" -> R.id.radio_sort_size
+                "date" -> R.id.radio_sort_date
+                "type" -> R.id.radio_sort_type
+                else -> R.id.radio_sort_name
+            }
+        )
+        binding.radioGroupSortDirection.check(
+            if (descending) R.id.radio_sort_descending else R.id.radio_sort_ascending
+        )
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sort_by)
+            .setView(binding.root)
+            .setPositiveButton(R.string.apply, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val selectedCriterion = when (binding.radioGroupSortCriterion.checkedRadioButtonId) {
+                    R.id.radio_sort_size -> "size"
+                    R.id.radio_sort_date -> "date"
+                    R.id.radio_sort_type -> "type"
+                    else -> "name"
+                }
+                val selectedDescending =
+                    binding.radioGroupSortDirection.checkedRadioButtonId == R.id.radio_sort_descending
+                currentSortOrder = if (selectedDescending) {
+                    "${selectedCriterion}_desc"
+                } else {
+                    selectedCriterion
+                }
+                sharedPrefs.edit()
+                    .putString(Constants.SORT_ORDER_KEY, currentSortOrder)
+                    .apply()
                 if (directoryRefreshJob?.isActive != true) {
                     applyFilterAndDisplay()
                 }
-                sharedPrefs.edit()
-                    .putString(Constants.SORT_ORDER_KEY, sortOrderValues[currentSortOrderIndex])
-                    .apply()
                 dialog.dismiss()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun createFolder(folderName: String) {
@@ -763,10 +848,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
 
     override fun onResume() {
         super.onResume()
-        if (waitingForExternalApp || app.isStartingExternalApp) {
-            waitingForExternalApp = false
-            TemporaryFileProvider.instance.wipe()
-        }
+        waitingForExternalApp = false
         refreshCurrentDirectory()
     }
 }

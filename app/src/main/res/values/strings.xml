@@ -156,6 +156,14 @@
     <string name="open_tree_failed">No file explorer found. Please install one and retry.</string>
     <string name="close_volume">Close volume</string>
     <string name="sort_by">Sort By</string>
+    <string name="sort_criterion">Sort by</string>
+    <string name="sort_direction">Direction</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
     <string name="cut">Cut</string>
     <string name="map_folders">Map folders</string>
     <string name="map_folders_summary">Recursively map folders to calculate their sizes (you should disable this when opening large volumes)</string>
@@ -296,25 +304,72 @@
     <string name="file_opening_category">File Opening</string>
     <string name="show_external_open_warning_title">Warn before opening externally</string>
     <string name="show_external_open_warning_summary">Show a security confirmation dialog before passing a file to another app</string>
-    <string name="file_open_rules_title">Opening rules by extension</string>
-    <string name="file_open_rules_description">Configure whether specific file extensions always open in an external app or stay inside the built-in viewer.</string>
-    <string name="file_open_rules_summary_empty">Default behavior for all file types</string>
-    <string name="file_open_rules_summary_count">%1$d rule(s): %2$s</string>
+    <string name="external_open_browse_siblings_title">Swipe sibling media in external apps</string>
+    <string name="external_open_browse_siblings_summary">Pass neighboring media files from the current folder to external galleries and players for left/right swiping</string>
+    <string name="open_with_title">Open with</string>
+    <string name="open_with_summary_default">Built-in QLatch viewer for all file categories</string>
+    <string name="open_with_summary_count">%1$d of 5 categories use another app</string>
+    <string name="open_with_dialog_hint">An extension rule below overrides the category choice.</string>
+    <string name="open_with_category_title">%1$s — open with</string>
+    <string name="open_with_builtin">Built-in QLatch viewer</string>
+    <string name="open_with_no_apps">No installed apps support this file type</string>
+    <string name="open_with_images">Images</string>
+    <string name="open_with_videos">Video</string>
+    <string name="open_with_audio">Audio</string>
+    <string name="open_with_pdf">PDF</string>
+    <string name="open_with_text">Text files</string>
+    <string name="open_with_app_missing">The selected app is no longer installed. Choose another app.</string>
+    <string name="properties">Properties</string>
+    <string name="file_properties_format">Name: %1$s\nPath: %2$s\nSize: %3$s\nModified: %4$s</string>
+    <string name="file_open_rules_title">Open with</string>
+    <string name="file_open_rules_description">Tap a category to set a rule for all its files, or expand it to configure individual extensions.</string>
+    <string name="file_open_rules_summary_empty">No rules — the built-in viewer is used</string>
+    <string name="file_open_rules_summary_count">Configured: %1$d (%2$s)</string>
     <string name="file_open_rules_empty_list">No custom rules yet. Add an extension above or tap a quick preset.</string>
     <string name="file_rule_quick_presets">Quick presets</string>
     <string name="file_rule_preset_pdf_ext">PDF → External</string>
     <string name="file_rule_preset_img_int">PNG/JPG → Internal</string>
     <string name="file_rule_preset_office_ext">DOCX/XLSX → External</string>
-    <string name="file_rule_enter_ext_hint">Extensions (e.g. pdf, docx, jpg)</string>
-    <string name="file_rule_action_external">Always external app</string>
-    <string name="file_rule_action_internal">Built-in viewer only</string>
-    <string name="file_rule_action_default">Ask / default</string>
+    <string name="file_rule_enter_ext_hint">New extension (e.g. pdf)</string>
+    <string name="file_rule_action_external">Always in an external app</string>
+    <string name="file_rule_action_internal">Only inside QLatch</string>
+    <string name="file_rule_action_default">Default</string>
     <string name="file_rule_short_external">External</string>
     <string name="file_rule_short_internal">Internal</string>
     <string name="file_rule_short_default">Default</string>
     <string name="file_rule_switch_external">External</string>
     <string name="file_rule_switch_internal">Internal</string>
-    <string name="file_rule_add_button">Add rule</string>
+    <string name="file_rule_add_button">Add format</string>
+    <string name="file_rule_action_app">App: %1$s</string>
+    <string name="file_rule_formats_title">Formats</string>
+    <string name="file_rule_tap_hint">Tap a category for its default rule. The arrow shows its extensions.</string>
+    <string name="file_rule_mode_title">How to open .%1$s?</string>
+    <string name="file_rule_mode_internal">Only inside QLatch</string>
+    <string name="file_rule_mode_external">Always in an external app</string>
+    <string name="file_rule_mode_choose_app">Choose an app…</string>
+    <string name="file_rule_apps_title">App for .%1$s</string>
+    <string name="file_rule_no_apps">No suitable apps found</string>
+    <string name="file_rule_delete">Delete rule</string>
+    <string name="file_rule_delete_message">Delete the rule for .%1$s? The built-in viewer will be used.</string>
+    <string name="open_with_documents">Documents</string>
+    <string name="open_with_other">Other files</string>
+    <string name="file_rule_category_builtin">Built-in QLatch viewer</string>
+    <string name="file_rule_category_rule_title">How should «%1$s» open?</string>
+    <string name="file_rule_category_apps_title">App for the «%1$s» category</string>
+    <string name="file_rule_inherit_category">Same as category</string>
+    <string name="file_rule_override_prefix">Override: %1$s</string>
+    <string name="file_rule_reset">Reset</string>
+    <string name="file_rule_reset_category">Reset to built-in</string>
+    <string name="file_rule_add_extension">Add extension</string>
+    <string name="file_rule_add_extension_title">Extension for «%1$s»</string>
+    <string name="file_rule_extension_exists">This extension is already in the «%1$s» category</string>
+    <string name="file_rule_expand">Show extensions</string>
+    <string name="file_rule_collapse">Hide extensions</string>
+    <string name="file_rule_mode_category">Same as category</string>
+    <string name="file_rule_category_overrides_title">Individual extension rules</string>
+    <string name="file_rule_category_overrides_message">This category has %1$d individual extension rules. They take priority over the category rule. Reset them so the new category rule applies to all files?</string>
+    <string name="file_rule_clear_overrides">Reset overrides</string>
+    <string name="file_rule_keep_overrides">Keep overrides</string>
 
     <!-- Appearance, theme & accent customization -->
     <string name="appearance_customize">Appearance &amp; accent glow</string>
@@ -378,6 +433,13 @@
 
 Original files will NOT be deleted until encryption finishes 100%% successfully.</string>
     <string name="encrypt_existing_folder_action">Create encrypted volume</string>
+    <string name="replace_source_folder">Replace source folder (use the same name)</string>
+    <string name="replace_source_folder_hint">The original folder will be deleted only after successful encryption.</string>
+    <string name="volume_name_conflict">A folder or file with this name already exists. Choose another name or enable replacement.</string>
+    <string name="invalid_volume_name">Enter a valid volume name without slashes.</string>
+    <string name="source_folder_move_failed">Could not prepare the source folder for replacement. Check permissions and free space.</string>
+    <string name="encrypt_folder_replaced_message">Folder contents are encrypted into the volume \"%s\"; the original folder has been removed.</string>
+    <string name="encrypt_folder_replacement_kept">The original folder was kept at:\n%s</string>
     <string name="encrypt_folder_done_title">Encryption completed</string>
     <string name="encrypt_folder_delete_source_msg">All %2$d file(s) from "%1$s" were encrypted and saved inside the new volume.
 
@@ -410,6 +472,11 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="intent_volume_save_and_open">Add &amp; open</string>
     <string name="intent_volume_open_once">Open once</string>
     <string name="volume_save_error">Could not save the volume</string>
+    <string name="volume_locked">The volume is locked.</string>
+    <string name="volume_closed_during_op">The volume was locked before the operation could start. Unlock it and try again.</string>
+    <string name="create_volume_open_failed">The volume was created but could not be opened. The incomplete volume was removed and nothing was encrypted. Please try again.</string>
+    <string name="create_volume_target_not_empty">The destination "%s" already contains files or another encrypted volume. Choose another name or location.</string>
+    <string name="operation_in_progress_wait">Encryption is still in progress. You can cancel it from the operation notification.</string>
     <string name="intent_volume_not_found">Could not locate a QLatch encrypted volume for this file. Open the volume folder inside QLatch or create a .qlatch marker file.</string>
     <string name="create_volume_marker">Create quick-open marker (.qlatch)</string>
     <string name="volume_marker_created">Marker \"%s\" created inside the volume folder. Tap it in any file manager to unlock this volume.</string>
@@ -443,7 +510,7 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="select_folder_explanation">Choose any folder: an existing encrypted volume will be added to the list, an empty folder will become a new volume, and a folder with files will be encrypted into a new volume.</string>
     <string name="folder_empty_info">The folder is empty. A new encrypted volume will be created inside it.</string>
     <string name="create_volume_here">Create volume here</string>
-    <string name="folder_with_files_info">Contains %1$d file(s). They can be encrypted into the new volume \"%2$s\".</string>
+    <string name="folder_with_files_info">Contains %1$d file(s). You can choose a name for the new volume.</string>
     <string name="encrypt_into_new_volume">Encrypt into new volume</string>
     <string name="folder_encrypt_no_writable_parent">The parent folder is not writable, so a new encrypted volume can\'t be created next to it.</string>
 
@@ -485,9 +552,9 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <!-- Self-update -->
     <string name="updates_category">Updates</string>
     <string name="check_updates_now">Check for updates</string>
-    <string name="check_updates_now_summary">Compare with the latest GitHub release</string>
-    <string name="auto_check_updates">Check on app start</string>
-    <string name="auto_check_updates_summary">Once a day, show a dialog if a newer version is available</string>
+    <string name="check_updates_now_summary">Check manually and show an available version</string>
+    <string name="auto_check_updates">Check for updates on startup</string>
+    <string name="auto_check_updates_summary">Checks for a newer version at most once a day. Download and install only after you tap the button.</string>
     <string name="checking_updates">Checking for updates…</string>
     <string name="update_repo_not_configured">Set your GitHub owner and repository in UpdateConfig.kt.</string>
     <string name="update_check_failed">Could not check for updates: %s</string>
@@ -508,5 +575,9 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="update_install_ready_message">The update has been downloaded. Open the system installer?</string>
     <string name="install">Install</string>
     <string name="update_install_failed">Could not open the installer: %s</string>
+    <string name="update_apk_wrong_package">This APK belongs to another app (%1$s). Installation cancelled.</string>
+    <string name="update_apk_older">The APK build (%1$d) is older than the installed build (%2$d). Installation cancelled.</string>
+    <string name="update_apk_signature_mismatch">The APK signature does not match the installed QLatch. Installation cancelled.</string>
+    <string name="update_apk_verify_failed">Could not verify the downloaded APK: %1$s.</string>
 
 </resources>

@@ -6,6 +6,8 @@
         <item>اسم (وصف)</item>
         <item>حجم (وصف)</item>
         <item>تاريخ (وصف)</item>
+        <item>النوع</item>
+        <item>النوع (تنازلي)</item>
     </string-array>
 
     <string-array name="color_names">

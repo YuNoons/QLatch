@@ -31,19 +31,23 @@
 
     <PreferenceCategory android:title="@string/file_opening_category">
 
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:icon="@drawable/icon_warning"
-            android:key="show_external_open_warning"
-            android:title="@string/show_external_open_warning_title"
-            android:summary="@string/show_external_open_warning_summary"
-            app:widgetLayout="@layout/preference_widget_material_switch"/>
-
         <Preference
             android:key="file_open_rules"
             android:title="@string/file_open_rules_title"
-            android:summary="@string/file_open_rules_summary_empty"
-            android:icon="@drawable/icon_open_in_new"/>
+            android:summary="@string/file_open_rules_summary_empty"/>
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="show_external_open_warning"
+            android:title="@string/show_external_open_warning_title"
+            android:summary="@string/show_external_open_warning_summary"/>
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            app:widgetLayout="@layout/preference_widget_material_switch"
+            android:key="external_open_browse_siblings"
+            android:title="@string/external_open_browse_siblings_title"
+            android:summary="@string/external_open_browse_siblings_summary"/>
 
     </PreferenceCategory>
 
@@ -129,19 +133,16 @@
 
     <PreferenceCategory android:title="@string/updates_category">
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="auto_check_updates"
+            android:title="@string/auto_check_updates"
+            android:summary="@string/auto_check_updates_summary"/>
+
         <Preference
             android:key="check_updates_now"
             android:title="@string/check_updates_now"
-            android:summary="@string/check_updates_now_summary"
-            android:icon="@drawable/icon_github"/>
-
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:icon="@drawable/icon_arrow_down"
-            android:key="auto_check_updates"
-            android:title="@string/auto_check_updates"
-            android:summary="@string/auto_check_updates_summary"
-            app:widgetLayout="@layout/preference_widget_material_switch"/>
+            android:summary="@string/check_updates_now_summary"/>
 
     </PreferenceCategory>
 

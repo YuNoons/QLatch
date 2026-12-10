@@ -152,6 +152,14 @@
     <string name="open_tree_failed">Проводник файлов не найден. Установите его и повторите попытку.</string>
     <string name="close_volume">Закрыть том</string>
     <string name="sort_by">Сортировка</string>
+    <string name="sort_criterion">Сортировать по</string>
+    <string name="sort_direction">Направление</string>
+    <string name="sort_name">Имя</string>
+    <string name="sort_size">Размер</string>
+    <string name="sort_date">Дата</string>
+    <string name="sort_type">Тип</string>
+    <string name="sort_ascending">По возрастанию</string>
+    <string name="sort_descending">По убыванию</string>
     <string name="cut">Вырезать</string>
     <string name="map_folders">Карта папок</string>
     <string name="map_folders_summary">Рекурсивное отображение папок для вычисления их размеров (следует отключать при открытии больших томов)</string>
@@ -287,25 +295,72 @@
     <string name="file_opening_category">Открытие файлов</string>
     <string name="show_external_open_warning_title">Предупреждать перед внешним открытием</string>
     <string name="show_external_open_warning_summary">Показывать диалог предупреждения перед передачей файла в другое приложение</string>
-    <string name="file_open_rules_title">Правила открытия по расширениям</string>
-    <string name="file_open_rules_description">Задайте поведение для конкретных форматов: всегда открывать во внешнем приложении или только во встроенном просмотрщике.</string>
-    <string name="file_open_rules_summary_empty">Стандартное поведение для всех форматов</string>
-    <string name="file_open_rules_summary_count">Правил: %1$d (%2$s)</string>
+    <string name="external_open_browse_siblings_title">Листать соседние медиафайлы во внешних приложениях</string>
+    <string name="external_open_browse_siblings_summary">Передавать внешней галерее или плееру список соседних медиафайлов текущей папки для свайпов влево и вправо</string>
+    <string name="open_with_title">Открывать с помощью</string>
+    <string name="open_with_summary_default">Встроенный просмотрщик QLatch для всех категорий</string>
+    <string name="open_with_summary_count">Другое приложение выбрано для %1$d из 5 категорий</string>
+    <string name="open_with_dialog_hint">Правило для конкретного расширения ниже имеет приоритет над категорией.</string>
+    <string name="open_with_category_title">%1$s — открывать с помощью</string>
+    <string name="open_with_builtin">Встроенный просмотрщик QLatch</string>
+    <string name="open_with_no_apps">Установленных приложений для этого типа не найдено</string>
+    <string name="open_with_images">Изображения</string>
+    <string name="open_with_videos">Видео</string>
+    <string name="open_with_audio">Аудио</string>
+    <string name="open_with_pdf">PDF</string>
+    <string name="open_with_text">Текстовые файлы</string>
+    <string name="open_with_app_missing">Выбранное приложение больше не установлено. Выберите другое.</string>
+    <string name="properties">Свойства</string>
+    <string name="file_properties_format">Имя: %1$s\nПуть: %2$s\nРазмер: %3$s\nИзменён: %4$s</string>
+    <string name="file_open_rules_title">Открывать с помощью</string>
+    <string name="file_open_rules_description">Нажмите на категорию, чтобы задать общее правило, или раскройте её и настройте отдельные расширения.</string>
+    <string name="file_open_rules_summary_empty">Правил нет — используется встроенный просмотрщик</string>
+    <string name="file_open_rules_summary_count">Настроено: %1$d (%2$s)</string>
     <string name="file_open_rules_empty_list">Правила пока не заданы. Введите расширение выше или выберите быстрый пресет.</string>
     <string name="file_rule_quick_presets">Быстрые пресеты</string>
     <string name="file_rule_preset_pdf_ext">PDF → Внешнее</string>
     <string name="file_rule_preset_img_int">PNG/JPG → Внутри</string>
     <string name="file_rule_preset_office_ext">DOCX/XLSX → Внешнее</string>
-    <string name="file_rule_enter_ext_hint">Расширения (напр. pdf, docx, jpg)</string>
-    <string name="file_rule_action_external">Всегда внешнее приложение</string>
-    <string name="file_rule_action_internal">Только встроенный просмотрщик</string>
-    <string name="file_rule_action_default">Спрашивать / по умолчанию</string>
+    <string name="file_rule_enter_ext_hint">Новое расширение (например, pdf)</string>
+    <string name="file_rule_action_external">Всегда во внешнем приложении</string>
+    <string name="file_rule_action_internal">Только внутри QLatch</string>
+    <string name="file_rule_action_default">По умолчанию</string>
     <string name="file_rule_short_external">Внешнее</string>
     <string name="file_rule_short_internal">Внутри</string>
     <string name="file_rule_short_default">По умолч.</string>
     <string name="file_rule_switch_external">Внешнее</string>
     <string name="file_rule_switch_internal">Внутри</string>
-    <string name="file_rule_add_button">Добавить правило</string>
+    <string name="file_rule_add_button">Добавить формат</string>
+    <string name="file_rule_action_app">Приложение: %1$s</string>
+    <string name="file_rule_formats_title">Форматы</string>
+    <string name="file_rule_tap_hint">Нажмите на категорию для общего правила. Стрелка раскрывает расширения.</string>
+    <string name="file_rule_mode_title">Как открывать .%1$s?</string>
+    <string name="file_rule_mode_internal">Только внутри QLatch</string>
+    <string name="file_rule_mode_external">Всегда во внешнем приложении</string>
+    <string name="file_rule_mode_choose_app">Выбрать приложение…</string>
+    <string name="file_rule_apps_title">Приложение для .%1$s</string>
+    <string name="file_rule_no_apps">Подходящих приложений не найдено</string>
+    <string name="file_rule_delete">Удалить правило</string>
+    <string name="file_rule_delete_message">Удалить правило для .%1$s? Будет использоваться встроенный просмотрщик.</string>
+    <string name="open_with_documents">Документы</string>
+    <string name="open_with_other">Другие файлы</string>
+    <string name="file_rule_category_builtin">Встроенный просмотрщик QLatch</string>
+    <string name="file_rule_category_rule_title">Как открывать «%1$s»?</string>
+    <string name="file_rule_category_apps_title">Приложение для категории «%1$s»</string>
+    <string name="file_rule_inherit_category">Как в категории</string>
+    <string name="file_rule_override_prefix">Своё правило: %1$s</string>
+    <string name="file_rule_reset">Сбросить</string>
+    <string name="file_rule_reset_category">Сбросить к встроенному</string>
+    <string name="file_rule_add_extension">Добавить расширение</string>
+    <string name="file_rule_add_extension_title">Расширение для «%1$s»</string>
+    <string name="file_rule_extension_exists">Это расширение уже есть в категории «%1$s»</string>
+    <string name="file_rule_expand">Показать расширения</string>
+    <string name="file_rule_collapse">Скрыть расширения</string>
+    <string name="file_rule_mode_category">Как в категории</string>
+    <string name="file_rule_category_overrides_title">Есть индивидуальные правила</string>
+    <string name="file_rule_category_overrides_message">У этой категории есть отдельные правила для расширений: %1$d. Они имеют приоритет над общим правилом. Сбросить их, чтобы новое правило категории применялось ко всем файлам?</string>
+    <string name="file_rule_clear_overrides">Сбросить исключения</string>
+    <string name="file_rule_keep_overrides">Оставить исключения</string>
 
     <!-- Внешний вид, темы и акцентная подсветка -->
     <string name="appearance_customize">Оформление и подсветка</string>
@@ -369,6 +424,13 @@
 
 Исходные файлы НЕ будут удалены до 100%% успешного завершения шифрования.</string>
     <string name="encrypt_existing_folder_action">Создать зашифрованный том</string>
+    <string name="replace_source_folder">Заменить исходную папку (использовать то же имя)</string>
+    <string name="replace_source_folder_hint">Исходная папка будет удалена только после успешного шифрования.</string>
+    <string name="volume_name_conflict">Папка или файл с таким именем уже существует. Выберите другое имя или включите замену.</string>
+    <string name="invalid_volume_name">Введите корректное имя тома без слешей.</string>
+    <string name="source_folder_move_failed">Не удалось подготовить исходную папку к замене. Проверьте права доступа и свободное место.</string>
+    <string name="encrypt_folder_replaced_message">Содержимое папки зашифровано в том «%s», исходная папка удалена.</string>
+    <string name="encrypt_folder_replacement_kept">Исходная папка сохранена по пути:\n%s</string>
     <string name="encrypt_folder_done_title">Шифрование завершено</string>
     <string name="encrypt_folder_delete_source_msg">Все файлы (%2$d шт.) из папки «%1$s» успешно зашифрованы и записаны в новый том.
 
@@ -401,6 +463,11 @@
     <string name="intent_volume_save_and_open">Добавить и открыть</string>
     <string name="intent_volume_open_once">Открыть без сохранения</string>
     <string name="volume_save_error">Не удалось сохранить том</string>
+    <string name="volume_locked">Том заблокирован.</string>
+    <string name="volume_closed_during_op">Том был заблокирован до начала операции. Разблокируйте его и попробуйте снова.</string>
+    <string name="create_volume_open_failed">Том был создан, но не удалось его открыть. Незавершённый том удалён, данные не зашифрованы. Попробуйте ещё раз.</string>
+    <string name="create_volume_target_not_empty">В папке назначения «%s» уже есть файлы или другой зашифрованный том. Выберите другое имя или место.</string>
+    <string name="operation_in_progress_wait">Шифрование ещё выполняется. Его можно отменить из уведомления об операции.</string>
     <string name="intent_volume_not_found">Не удалось определить зашифрованный том QLatch для этого файла. Откройте папку тома внутри QLatch или создайте файл-маркер .qlatch.</string>
     <string name="create_volume_marker">Создать файл-маркер (.qlatch)</string>
     <string name="volume_marker_created">Маркер «%s» создан в папке тома. Нажмите на него в любом проводнике, чтобы сразу открыть окно разблокировки тома.</string>
@@ -434,7 +501,7 @@
     <string name="select_folder_explanation">Выберите любую папку: существующий том будет добавлен в список, в пустой папке будет создан новый том, а папку с файлами можно зашифровать в новый том.</string>
     <string name="folder_empty_info">Папка пуста. В ней будет создан новый зашифрованный том.</string>
     <string name="create_volume_here">Создать том в этой папке</string>
-    <string name="folder_with_files_info">В папке %1$d файл(ов). Их можно зашифровать в новый том «%2$s».</string>
+    <string name="folder_with_files_info">В папке %1$d файл(ов). Имя нового тома можно выбрать.</string>
     <string name="encrypt_into_new_volume">Зашифровать в новый том</string>
     <string name="folder_encrypt_no_writable_parent">Родительская папка недоступна для записи, поэтому создать рядом новый том нельзя.</string>
 
@@ -476,9 +543,9 @@
     <!-- Автообновление -->
     <string name="updates_category">Обновления</string>
     <string name="check_updates_now">Проверить обновления</string>
-    <string name="check_updates_now_summary">Сравнить с последним релизом на GitHub</string>
-    <string name="auto_check_updates">Проверять при запуске</string>
-    <string name="auto_check_updates_summary">Раз в сутки показывать диалог, если есть новая версия</string>
+    <string name="check_updates_now_summary">Проверить вручную и показать доступную версию</string>
+    <string name="auto_check_updates">Проверять обновления при запуске</string>
+    <string name="auto_check_updates_summary">Проверяет новую версию не чаще раза в сутки. Скачивание и установка — только после нажатия кнопки.</string>
     <string name="checking_updates">Проверка обновлений…</string>
     <string name="update_repo_not_configured">Укажите владельца и репозиторий GitHub в UpdateConfig.kt.</string>
     <string name="update_check_failed">Не удалось проверить обновления: %s</string>
@@ -499,5 +566,9 @@
     <string name="update_install_ready_message">Обновление скачано. Открыть системный установщик?</string>
     <string name="install">Установить</string>
     <string name="update_install_failed">Не удалось открыть установщик: %s</string>
+    <string name="update_apk_wrong_package">APK относится к другому приложению (%1$s). Установка отменена.</string>
+    <string name="update_apk_older">Сборка в APK (%1$d) старее установленной (%2$d). Установка отменена.</string>
+    <string name="update_apk_signature_mismatch">Подпись APK не совпадает с установленным QLatch. Установка отменена.</string>
+    <string name="update_apk_verify_failed">Не удалось проверить скачанный APK: %1$s.</string>
 
 </resources>

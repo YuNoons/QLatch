@@ -204,6 +204,44 @@ class VolumeDatabase(private val context: Context): SQLiteOpenHelper(context, Co
         return false
     }
 
+    /**
+     * Inserts the volume, or updates the existing row with the same (name, isHidden) pair.
+     *
+     * This is the correct way to register a (re)created volume: a stale row from a previous
+     * volume stored at the same path must not survive, otherwise it would keep an outdated
+     * volume type and an outdated fingerprint hash (encrypted with the OLD password), which
+     * made the freshly created volume fail to open with a wrong-engine or wrong-password error.
+     *
+     * The hash and the IV of an updated row are always cleared: they were encrypted with the
+     * old password and are invalid for the new volume.
+     */
+    fun upsertVolume(volume: VolumeData): Boolean {
+        if (isVolumeSaved(volume.name, volume.isHidden)) {
+            return writableDatabase.update(
+                TABLE_NAME,
+                ContentValues().apply {
+                    put(COLUMN_UUID, volume.uuid)
+                    put(COLUMN_NAME, volume.name)
+                    put(COLUMN_TYPE, byteArrayOf(volume.type))
+                    put(COLUMN_HASH, null as ByteArray?)
+                    put(COLUMN_IV, null as ByteArray?)
+                },
+                "$COLUMN_NAME=? AND $COLUMN_HIDDEN=?",
+                arrayOf(volume.name, (if (volume.isHidden) 1 else 0).toString())
+            ) > 0
+        }
+        return saveVolume(volume)
+    }
+
+    /** Removes the saved volume with the given name, regardless of its uuid. */
+    fun removeVolumeByName(volumeName: String, isHidden: Boolean): Boolean {
+        return writableDatabase.delete(
+            TABLE_NAME,
+            "$COLUMN_NAME=? AND $COLUMN_HIDDEN=?",
+            arrayOf(volumeName, (if (isHidden) 1 else 0).toString())
+        ) > 0
+    }
+
     fun getVolumes(): List<VolumeData> {
         val list: MutableList<VolumeData> = ArrayList()
         val cursor = readableDatabase.rawQuery("SELECT * FROM $TABLE_NAME", null)

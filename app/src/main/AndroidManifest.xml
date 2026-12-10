@@ -16,6 +16,13 @@
         android:name="android.hardware.fingerprint"
         android:required="false" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" /> <!--removing this permission automatically added by exoplayer-->
@@ -60,7 +67,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:label="@string/title_activity_settings"/>
-        <activity android:name=".add_volume.AddVolumeActivity"/>
+        <activity android:name=".add_volume.AddVolumeActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".ChangePasswordActivity"/>
         <activity android:name=".explorers.ExplorerActivity"/>
         <activity android:name=".explorers.ExplorerActivityPick"/>
@@ -85,7 +92,8 @@
         <provider
             android:name=".content_providers.TemporaryFileProvider"
             android:authorities="${applicationId}.temporary_provider"
-            android:exported="true"/>
+            android:exported="false"
+            android:grantUriPermissions="true"/>
 
         <provider
             android:authorities="${applicationId}.volume_provider"

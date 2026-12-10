@@ -1,6 +1,8 @@
 package sushi.hardcore.droidfs
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -47,12 +49,99 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     private val lockOnScreenLockDelegate = AndroidUtils.LiveBooleanPreference("lock_on_screen_lock", true)
     private val lockOnScreenLock by lockOnScreenLockDelegate
     var isExporting = false
+    @Volatile
     var isStartingExternalApp = false
+    @Volatile
+    private var externalAppWentBackground = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val externalLaunchResetRunnable = Runnable {
+        if (isStartingExternalApp && !externalAppWentBackground) {
+            isStartingExternalApp = false
+            TemporaryFileProvider.wipeIfInitialized()
+        }
+    }
+
+    fun markExternalAppLaunched() {
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
+        isStartingExternalApp = true
+        externalAppWentBackground = false
+    }
+
+    fun cancelExternalAppLaunch() {
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
+        isStartingExternalApp = false
+        externalAppWentBackground = false
+    }
+
+    /**
+     * Called from BaseActivity.onResume().
+     * If QLatch actually went to background for the external app, clear immediately.
+     * If it only resumed after dismissing the system chooser/permission dialog, wait
+     * briefly for a real onStop(); otherwise clear the stale flag.
+     */
+    fun onActivityResumedAfterExternalLaunch(): Boolean {
+        if (!isStartingExternalApp) return false
+        if (externalAppWentBackground) {
+            mainHandler.removeCallbacks(externalLaunchResetRunnable)
+            isStartingExternalApp = false
+            externalAppWentBackground = false
+            TemporaryFileProvider.wipeIfInitialized()
+            return true
+        }
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
+        mainHandler.postDelayed(externalLaunchResetRunnable, 800L)
+        return false
+    }
+
+    /**
+     * True while the app is in the foreground (between [onResume] and [onStop] of
+     * ProcessLifecycleOwner).
+     */
+    private var isAppInForeground = false
+
+    /**
+     * Number of critical volume operations (volume creation + first import of the
+     * source data) currently running.
+     *
+     * While such an operation is running, the volumes involved must NOT be closed:
+     * closing them cancels the import coroutine in the middle, which used to silently
+     * kill the whole completion flow (no "delete the original folder?" dialog, no error,
+     * half-encrypted volume left in the list). This is a deliberate, short-lived
+     * exception to the auto-lock policy: as soon as the last operation finishes, the
+     * standard closing rules apply again (immediately if the app is already in background).
+     */
+    private var volumeOperationCount = 0
+    val isVolumeOperationInProgress: Boolean
+        get() = volumeOperationCount > 0
+
+    fun beginVolumeOperation() {
+        volumeOperationCount++
+    }
+
+    fun endVolumeOperation() {
+        if (volumeOperationCount > 0) {
+            volumeOperationCount--
+        }
+        if (volumeOperationCount == 0 && !isAppInForeground) {
+            // The operation finished while the app was in background: apply the
+            // auto-lock rules that were postponed because of it.
+            if (!usfBackground) {
+                volumeManager.closeAll()
+            }
+            if (!usfBackground || !isExporting) {
+                TemporaryFileProvider.wipeIfInitialized()
+            }
+            updateServicesStates()
+        }
+    }
     private val screenLockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && (lockOnScreenLock || !usfBackground)) {
-                volumeManager.closeAll()
-                TemporaryFileProvider.instance.wipe()
+                if (!isVolumeOperationInProgress) {
+                    cancelExternalAppLaunch()
+                    volumeManager.closeAll()
+                    TemporaryFileProvider.wipeIfInitialized()
+                }
             }
         }
     }
@@ -105,17 +194,33 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     }
 
     override fun onResume(owner: LifecycleOwner) {
-        isStartingExternalApp = false
+        isAppInForeground = true
+        if (externalAppWentBackground) {
+            mainHandler.removeCallbacks(externalLaunchResetRunnable)
+            isStartingExternalApp = false
+            externalAppWentBackground = false
+            TemporaryFileProvider.wipeIfInitialized()
+        }
     }
 
     override fun onStop(owner: LifecycleOwner) {
-        if (!isStartingExternalApp) {
-            if (!usfBackground) {
-                volumeManager.closeAll()
-            }
-            if (!usfBackground || !isExporting) {
-                TemporaryFileProvider.instance.wipe()
-            }
+        isAppInForeground = false
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
+        if (isStartingExternalApp) {
+            externalAppWentBackground = true
+            return
+        }
+        if (isVolumeOperationInProgress) {
+            // A volume creation / first import is still running in the file operation
+            // service. Closing the volumes now would cancel it halfway. The normal
+            // background policy is applied by endVolumeOperation() as soon as it finishes.
+            return
+        }
+        if (!usfBackground) {
+            volumeManager.closeAll()
+        }
+        if (!usfBackground || !isExporting) {
+            TemporaryFileProvider.wipeIfInitialized()
         }
     }
 }

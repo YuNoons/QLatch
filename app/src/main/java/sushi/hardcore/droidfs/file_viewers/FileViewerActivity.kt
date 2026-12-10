@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -63,9 +64,14 @@ abstract class FileViewerActivity : BaseActivity() {
             fileViewerViewModel.filePath = intent.getStringExtra("path")!!
         }
         originalParentPath = PathUtils.getParentPath(fileViewerViewModel.filePath!!)
-        encryptedVolume = (application as VolumeManagerApp).volumeManager.getVolume(
-            volumeId
-        )!!
+        val volume = (application as VolumeManagerApp).volumeManager.getVolume(volumeId)
+        if (volume == null) {
+            // The volume was locked before the viewer could start
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        encryptedVolume = volume
         finishOnClose(encryptedVolume)
         viewFile()
     }
@@ -168,31 +174,35 @@ abstract class FileViewerActivity : BaseActivity() {
      */
     protected suspend fun playlistNext(forward: Boolean): Boolean {
         createPlaylist()
-        val size = fileViewerViewModel.playlist.size
-        if (size <= 1) return false
-        val previousIndex = fileViewerViewModel.currentPlaylistIndex.coerceAtLeast(0)
-        fileViewerViewModel.currentPlaylistIndex = if (forward) {
-            (previousIndex + 1).mod(size)
-        } else {
-            (previousIndex - 1).mod(size)
+        return playlistMutex.withLock {
+            val size = fileViewerViewModel.playlist.size
+            if (size <= 1) return@withLock false
+            val previousIndex = fileViewerViewModel.currentPlaylistIndex.coerceAtLeast(0)
+            fileViewerViewModel.currentPlaylistIndex = if (forward) {
+                (previousIndex + 1).mod(size)
+            } else {
+                (previousIndex - 1).mod(size)
+            }
+            updateCurrentItem()
+            fileViewerViewModel.currentPlaylistIndex != previousIndex
         }
-        updateCurrentItem()
-        return fileViewerViewModel.currentPlaylistIndex != previousIndex
     }
 
     protected suspend fun deleteCurrentFile(): Boolean {
         createPlaylist()
-        return if (encryptedVolume.deleteFile(fileViewerViewModel.filePath!!)) {
-            fileViewerViewModel.playlist.removeAt(fileViewerViewModel.currentPlaylistIndex)
-            if (fileViewerViewModel.playlist.isNotEmpty()) {
-                if (fileViewerViewModel.currentPlaylistIndex == fileViewerViewModel.playlist.size) {
-                    fileViewerViewModel.currentPlaylistIndex = 0
+        return playlistMutex.withLock {
+            if (encryptedVolume.deleteFile(fileViewerViewModel.filePath!!)) {
+                fileViewerViewModel.playlist.removeAt(fileViewerViewModel.currentPlaylistIndex)
+                if (fileViewerViewModel.playlist.isNotEmpty()) {
+                    if (fileViewerViewModel.currentPlaylistIndex == fileViewerViewModel.playlist.size) {
+                        fileViewerViewModel.currentPlaylistIndex = 0
+                    }
+                    updateCurrentItem()
                 }
-                updateCurrentItem()
+                true
+            } else {
+                false
             }
-            true
-        } else {
-            false
         }
     }
 
@@ -226,9 +236,15 @@ abstract class FileViewerActivity : BaseActivity() {
     protected fun confirmOpenInAnotherApp() {
         val path = fileViewerViewModel.filePath ?: return
         val size = encryptedVolume.getAttr(path)?.size ?: 0L
-        ExternalAppOpener.confirm(this, path, size, volumeId) {
-            waitingForExternalApp = true
-        }
+        ExternalAppOpener.confirm(
+            this,
+            path,
+            size,
+            volumeId,
+            onLaunched = { waitingForExternalApp = true },
+            sortOrder = intent.getStringExtra("sortOrder") ?: "name",
+            foldersFirst = sharedPrefs.getBoolean("folders_first", true),
+        )
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -251,10 +267,7 @@ abstract class FileViewerActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (waitingForExternalApp) {
-            waitingForExternalApp = false
-            TemporaryFileProvider.instance.wipe()
-        }
+        waitingForExternalApp = false
     }
 
     override fun onDestroy() {

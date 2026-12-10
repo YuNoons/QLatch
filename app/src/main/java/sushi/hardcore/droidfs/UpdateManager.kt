@@ -2,6 +2,8 @@ package sushi.hardcore.droidfs
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -43,6 +45,7 @@ object UpdateManager {
         val apkUrl: String?,
         val apkSize: Long,
         val apkName: String?,
+        val versionCode: Int?,
     )
 
     private data class AssetInfo(
@@ -58,7 +61,7 @@ object UpdateManager {
     fun maybeAutoCheck(activity: BaseActivity) {
         if (!UpdateConfig.isConfigured()) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
-        if (!prefs.getBoolean(UpdateConfig.PREF_AUTO_CHECK, true)) return
+        if (!prefs.getBoolean(UpdateConfig.PREF_AUTO_CHECK, false)) return
         val lastCheck = prefs.getLong(UpdateConfig.PREF_LAST_CHECK, 0L)
         if (System.currentTimeMillis() - lastCheck < UpdateConfig.AUTO_CHECK_INTERVAL_MS) return
         checkForUpdates(activity, manual = false)
@@ -83,7 +86,7 @@ object UpdateManager {
                     .putLong(UpdateConfig.PREF_LAST_CHECK, System.currentTimeMillis())
                     .apply()
 
-                if (!isVersionNewer(release.version, BuildConfig.VERSION_NAME)) {
+                if (!isReleaseNewer(release, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) {
                     if (manual) {
                         Toast.makeText(
                             activity,
@@ -217,6 +220,15 @@ object UpdateManager {
                     partFile.copyTo(apkFile, overwrite = true)
                     partFile.delete()
                 }
+                val verifyError = withContext(Dispatchers.IO) {
+                    verifyDownloadedApk(activity, apkFile)
+                }
+                if (verifyError != null) {
+                    apkFile.delete()
+                    dialog.dismiss()
+                    showMessage(activity, verifyError)
+                    return@launch
+                }
                 completed = true
                 dialog.dismiss()
                 installApk(activity, apkFile)
@@ -296,6 +308,66 @@ object UpdateManager {
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun verifyDownloadedApk(activity: BaseActivity, apkFile: File): String? {
+        val packageManager = activity.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
+        val archive = try {
+            packageManager.getPackageArchiveInfo(apkFile.absolutePath, flags)
+        } catch (e: Exception) {
+            null
+        } ?: return activity.getString(
+            R.string.update_apk_verify_failed,
+            "package info",
+        )
+        if (archive.packageName != activity.packageName) {
+            return activity.getString(
+                R.string.update_apk_wrong_package,
+                archive.packageName ?: "?",
+            )
+        }
+        val archiveCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            archive.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            archive.versionCode.toLong()
+        }
+        if (archiveCode < BuildConfig.VERSION_CODE) {
+            return activity.getString(
+                R.string.update_apk_older,
+                archiveCode,
+                BuildConfig.VERSION_CODE,
+            )
+        }
+        val archiveSignature = firstSignature(archive)
+            ?: return activity.getString(R.string.update_apk_verify_failed, "signature")
+        val installed = try {
+            packageManager.getPackageInfo(activity.packageName, flags)
+        } catch (e: Exception) {
+            null
+        } ?: return activity.getString(R.string.update_apk_verify_failed, "installed package")
+        val installedSignature = firstSignature(installed)
+            ?: return activity.getString(R.string.update_apk_verify_failed, "signature")
+        if (!archiveSignature.contentEquals(installedSignature)) {
+            return activity.getString(R.string.update_apk_signature_mismatch)
+        }
+        return null
+    }
+
+    private fun firstSignature(info: PackageInfo): ByteArray? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = info.signingInfo ?: return null
+            return (signingInfo.apkContentsSigners.firstOrNull()
+                ?: signingInfo.signingCertificateHistory.firstOrNull())?.toByteArray()
+        }
+        @Suppress("DEPRECATION")
+        return info.signatures?.firstOrNull()?.toByteArray()
     }
 
     private fun installApk(activity: BaseActivity, apkFile: File) {
@@ -446,23 +518,49 @@ object UpdateManager {
                 apkUrl = preferred?.url,
                 apkSize = preferred?.size ?: -1L,
                 apkName = preferred?.name,
+                versionCode = parseVersionCodeFromName(preferred?.name),
             )
         } finally {
             connection.disconnect()
         }
     }
 
-    internal fun isVersionNewer(latest: String, current: String): Boolean {
+    private fun isReleaseNewer(
+        release: ReleaseInfo,
+        currentVersion: String,
+        currentVersionCode: Int,
+    ): Boolean {
+        val versionComparison = compareVersions(release.version, currentVersion)
+        if (versionComparison != 0) {
+            return versionComparison > 0
+        }
+        val releaseCode = release.versionCode ?: return false
+        return releaseCode > currentVersionCode
+    }
+
+    private fun compareVersions(latest: String, current: String): Int {
         val latestParts = versionParts(latest)
         val currentParts = versionParts(current)
-        if (latestParts.isEmpty() || currentParts.isEmpty()) return false
+        if (latestParts.isEmpty() || currentParts.isEmpty()) return 0
         val count = maxOf(latestParts.size, currentParts.size)
         for (i in 0 until count) {
             val latestPart = latestParts.getOrElse(i) { 0 }
             val currentPart = currentParts.getOrElse(i) { 0 }
-            if (latestPart != currentPart) return latestPart > currentPart
+            if (latestPart != currentPart) {
+                return if (latestPart > currentPart) 1 else -1
+            }
         }
-        return false
+        return 0
+    }
+
+    internal fun isVersionNewer(latest: String, current: String): Boolean {
+        return compareVersions(latest, current) > 0
+    }
+
+    private fun parseVersionCodeFromName(assetName: String?): Int? {
+        if (assetName.isNullOrBlank()) return null
+        val match = Regex("(?i)(?:code|build|vc)[-_]?(\\d+)").find(assetName)
+        return match?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
     private fun versionParts(value: String): List<Int> {

@@ -11,7 +11,6 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
 import android.util.Log
-import android.webkit.MimeTypeMap
 import coil3.BitmapImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -29,8 +28,10 @@ import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.filesystems.EncryptedVolume
 import sushi.hardcore.droidfs.filesystems.Stat
 import sushi.hardcore.droidfs.util.AndroidUtils
+import sushi.hardcore.droidfs.util.MimeTypeUtils
 import sushi.hardcore.droidfs.util.PathUtils
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 class VolumeProvider: DocumentsProvider() {
     companion object {
@@ -64,7 +65,7 @@ class VolumeProvider: DocumentsProvider() {
     private val thumbnailsDelegate = AndroidUtils.LiveBooleanPreference("thumbnails", true)
     private val thumbnailsEnabled by thumbnailsDelegate
     private lateinit var volumeManager: VolumeManager
-    private val volumes = HashMap<String, Pair<Int, VolumeData>>()
+    private val volumes = ConcurrentHashMap<String, Pair<Int, VolumeData>>()
     private lateinit var encryptedFileProvider: EncryptedFileProvider
 
     override fun onCreate(): Boolean {
@@ -108,20 +109,15 @@ class VolumeProvider: DocumentsProvider() {
 
     private fun parseDocumentId(documentId: String): DocumentData? {
         val splits = documentId.split("/", limit = 2)
-        if (splits.size > 2) {
-            return null
-        } else {
-            volumes[splits[0]]?.let {
-                val encryptedVolume = volumeManager.getVolume(it.first) ?: return null
-                val path = "/"+if (splits.size == 2) {
-                    splits[1]
-                } else {
-                    ""
-                }
-                return DocumentData(splits[0], it.first, it.second, encryptedVolume, path)
-            }
-        }
-        return null
+        if (splits.size > 2) return null
+        val rootId = splits[0]
+        val known = volumes[rootId] ?: volumeManager.listVolumes()
+            .firstOrNull { it.second.uuid == rootId }
+            ?: return null
+        val encryptedVolume = volumeManager.getVolume(known.first) ?: return null
+        if (encryptedVolume.isClosed()) return null
+        val path = "/" + if (splits.size == 2) splits[1] else ""
+        return DocumentData(rootId, known.first, known.second, encryptedVolume, path)
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
@@ -148,8 +144,7 @@ class VolumeProvider: DocumentsProvider() {
         val mimeType = if (isDirectory) {
             DocumentsContract.Document.MIME_TYPE_DIR
         } else {
-            MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(name).extension)
-                ?: "application/octet-stream"
+            MimeTypeUtils.fromFileName(name, "application/octet-stream")
         }
         cursor.newRow().apply {
             add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId)
@@ -165,6 +160,7 @@ class VolumeProvider: DocumentsProvider() {
         val cursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION)
         if (!usfExpose) return cursor
         val document = parseDocumentId(documentId) ?: return cursor
+        if (document.encryptedVolume.isClosed()) return cursor
         document.encryptedVolume.getAttr(document.path)?.let { stat ->
             val name = if (document.path == "/") {
                 document.volumeData.shortName
@@ -184,6 +180,7 @@ class VolumeProvider: DocumentsProvider() {
         val cursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION)
         if (!usfExpose) return cursor
         val document = parseDocumentId(parentDocumentId) ?: return cursor
+        if (document.encryptedVolume.isClosed()) return cursor
         document.encryptedVolume.readDir(document.path)?.let { content ->
             for (i in content) {
                 if (i.isParentFolder) continue
@@ -226,22 +223,36 @@ class VolumeProvider: DocumentsProvider() {
     ): ParcelFileDescriptor? {
         if (!usfExpose) return null
         val document = parseDocumentId(documentId) ?: return null
+        if (document.encryptedVolume.isClosed()) return null
+        val volumeResources = volumeManager.getVolumeResources(document.volumeId) ?: return null
 
-        val lazyExportedFile = LazyExportedFile(encryptedFileProvider, document.encryptedVolume, document.path)
-
-        val result = encryptedFileProvider.openFile(
-            lazyExportedFile,
-            mode,
-            volumeManager.getVolumeResources(document.volumeId)!!,
-            true,
-            usfSafWrite,
-        )
-        when (result.second) {
-            EncryptedFileProvider.Error.SUCCESS -> return result.first!!
-            EncryptedFileProvider.Error.WRITE_ACCESS_DENIED -> Log.e(TAG, "Unauthorized write access requested from $callingPackage")
-            else -> result.second.log()
-        }
-        return null
+        return runCatching {
+            val lazyExportedFile = LazyExportedFile(
+                encryptedFileProvider,
+                document.encryptedVolume,
+                document.path,
+            )
+            val result = encryptedFileProvider.openFile(
+                lazyExportedFile,
+                mode,
+                volumeResources,
+                true,
+                usfSafWrite,
+            )
+            when (result.second) {
+                EncryptedFileProvider.Error.SUCCESS -> result.first
+                EncryptedFileProvider.Error.WRITE_ACCESS_DENIED -> {
+                    Log.e(TAG, "Unauthorized write access requested from $callingPackage")
+                    null
+                }
+                else -> {
+                    result.second.log()
+                    null
+                }
+            }
+        }.onFailure { error ->
+            Log.e(TAG, "Failed to open $documentId", error)
+        }.getOrNull()
     }
 
     override fun openDocumentThumbnail(
@@ -251,6 +262,7 @@ class VolumeProvider: DocumentsProvider() {
     ): AssetFileDescriptor? {
         if (!usfExpose || !thumbnailsEnabled) { return null }
         val document = parseDocumentId(documentId) ?: return null
+        if (document.encryptedVolume.isClosed()) return null
 
         val image = runBlocking {
             volumeManager.getImageLoader(document.volumeId).execute(

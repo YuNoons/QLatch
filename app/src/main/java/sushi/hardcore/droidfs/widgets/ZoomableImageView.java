@@ -29,7 +29,7 @@ public class ZoomableImageView extends androidx.appcompat.widget.AppCompatImageV
 
     int viewWidth, viewHeight;
     static final int CLICK = 3;
-    static final int SWIPE_MIN_DISTANCE = 150;
+    private float swipeMinDistance;
     float saveScale = 1f;
     protected float origWidth, origHeight;
     private int rotationAngle = 0;
@@ -59,6 +59,7 @@ public class ZoomableImageView extends androidx.appcompat.widget.AppCompatImageV
 
     private void sharedConstructing(Context context) {
         super.setClickable(true);
+        swipeMinDistance = 80f * context.getResources().getDisplayMetrics().density;
         mGestureDetector = new GestureDetector(context, this);
         mGestureDetector.setOnDoubleTapListener(this);
 
@@ -109,7 +110,7 @@ public class ZoomableImageView extends androidx.appcompat.widget.AppCompatImageV
                         if (xDiff < CLICK && yDiff < CLICK)
                             performClick();
                         else if (!multiTouch && saveScale <= minScale
-                                && yDiff < xDiff && xDiff > SWIPE_MIN_DISTANCE
+                                && yDiff < xDiff && xDiff > swipeMinDistance
                                 && onInteractionListener != null)
                             onInteractionListener.onSwipe(curr.x - start.x);
                         break;
