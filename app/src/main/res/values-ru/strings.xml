@@ -295,6 +295,8 @@
     <string name="file_opening_category">Открытие файлов</string>
     <string name="show_external_open_warning_title">Предупреждать перед внешним открытием</string>
     <string name="show_external_open_warning_summary">Показывать диалог предупреждения перед передачей файла в другое приложение</string>
+    <string name="external_open_browse_siblings_title">Листать соседние медиафайлы во внешних приложениях</string>
+    <string name="external_open_browse_siblings_summary">Передавать внешней галерее или плееру список соседних медиафайлов текущей папки для свайпов влево и вправо</string>
     <string name="open_with_title">Открывать с помощью</string>
     <string name="open_with_summary_default">Встроенный просмотрщик QLatch для всех категорий</string>
     <string name="open_with_summary_count">Другое приложение выбрано для %1$d из 5 категорий</string>

@@ -275,6 +275,8 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
             size,
             volumeId,
             onLaunched = { waitingForExternalApp = true },
+            sortOrder = currentSortOrder,
+            foldersFirst = foldersFirst,
         )
     }
 
@@ -286,6 +288,8 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
             volumeId,
             onLaunched = { waitingForExternalApp = true },
             targetPackage = packageName,
+            sortOrder = currentSortOrder,
+            foldersFirst = foldersFirst,
         )
     }
 

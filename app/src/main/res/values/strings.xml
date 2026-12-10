@@ -304,6 +304,8 @@
     <string name="file_opening_category">File Opening</string>
     <string name="show_external_open_warning_title">Warn before opening externally</string>
     <string name="show_external_open_warning_summary">Show a security confirmation dialog before passing a file to another app</string>
+    <string name="external_open_browse_siblings_title">Swipe sibling media in external apps</string>
+    <string name="external_open_browse_siblings_summary">Pass neighboring media files from the current folder to external galleries and players for left/right swiping</string>
     <string name="open_with_title">Open with</string>
     <string name="open_with_summary_default">Built-in QLatch viewer for all file categories</string>
     <string name="open_with_summary_count">%1$d of 5 categories use another app</string>

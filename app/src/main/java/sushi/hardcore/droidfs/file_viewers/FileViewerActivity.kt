@@ -242,6 +242,8 @@ abstract class FileViewerActivity : BaseActivity() {
             size,
             volumeId,
             onLaunched = { waitingForExternalApp = true },
+            sortOrder = intent.getStringExtra("sortOrder") ?: "name",
+            foldersFirst = sharedPrefs.getBoolean("folders_first", true),
         )
     }
 

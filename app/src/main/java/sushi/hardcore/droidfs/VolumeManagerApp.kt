@@ -94,8 +94,9 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && (lockOnScreenLock || !usfBackground)) {
                 if (!isVolumeOperationInProgress) {
+                    isStartingExternalApp = false
                     volumeManager.closeAll()
-                    TemporaryFileProvider.instance.wipe()
+                    TemporaryFileProvider.wipeIfInitialized()
                 }
             }
         }

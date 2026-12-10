@@ -22,6 +22,7 @@ object Constants {
     const val PREF_FILE_OPEN_CATEGORY_RULES = "file_open_category_rules"
     const val PREF_FILE_OPEN_CATEGORY_PACKAGES = "file_open_category_packages"
     const val PREF_FILE_OPEN_EXTENSION_CATEGORIES = "file_open_extension_categories"
+    const val PREF_EXTERNAL_OPEN_BROWSE_SIBLINGS = "external_open_browse_siblings"
 
     // Appearance & theme customization
     const val PREF_THEME_MODE = "theme_mode"

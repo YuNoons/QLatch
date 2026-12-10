@@ -20,6 +20,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 class EncryptedFileProvider(context: Context) {
     companion object {
@@ -44,15 +45,15 @@ class EncryptedFileProvider(context: Context) {
         }
     }
 
+    private val activityManager =
+        context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     private val memoryInfo = ActivityManager.MemoryInfo()
     private val isMemFileSupported = Compat.isMemFileSupported()
     private val tmpFilesDir by lazy { getTmpFilesDir(context) }
     private val handler by lazy { Handler(context.mainLooper) }
 
     init {
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(
-            memoryInfo
-        )
+        activityManager.getMemoryInfo(memoryInfo)
 
         PreferenceManager.getDefaultSharedPreferences(context)
             .getString("export_method", null)?.let {
@@ -65,6 +66,7 @@ class EncryptedFileProvider(context: Context) {
         private val file: File,
         private val handler: Handler
     ) : ExportedFile(path) {
+        private val freed = AtomicBoolean(false)
         companion object {
             fun create(path: String, tmpFilesDir: File, handler: Handler): ExportedDiskFile? {
                 val uuid = UUID.randomUUID().toString()
@@ -88,6 +90,7 @@ class EncryptedFileProvider(context: Context) {
         }
 
         override fun free() {
+            if (!freed.compareAndSet(false, true)) return
             GlobalScope.launch(Dispatchers.IO) {
                 Wiper.wipe(file)
             }
@@ -115,10 +118,7 @@ class EncryptedFileProvider(context: Context) {
             if (mode and ParcelFileDescriptor.MODE_TRUNCATE != 0) {
                 Os.ftruncate(fd.fileDescriptor, 0)
             } else {
-                FileInputStream(fd.fileDescriptor).apply {
-                    channel.position(0)
-                    close()
-                }
+                Os.lseek(fd.fileDescriptor, 0, OsConstants.SEEK_SET)
             }
             return fd
         }
@@ -145,6 +145,7 @@ class EncryptedFileProvider(context: Context) {
         path: String,
         size: Long,
     ): ExportedFile? {
+        activityManager.getMemoryInfo(memoryInfo)
         val diskFile by lazy { ExportedDiskFile.create(path, tmpFilesDir, handler) }
         val memFile by lazy { ExportedMemFile.create(path, size) }
         return when (exportMethod) {
@@ -165,8 +166,13 @@ class EncryptedFileProvider(context: Context) {
         encryptedVolume: EncryptedVolume,
     ): Boolean {
         val pfd = exportedFile.open(ParcelFileDescriptor.MODE_WRITE_ONLY, false)
-        return encryptedVolume.exportFile(exportedFile.path, FileOutputStream(pfd.fileDescriptor)).also {
-            pfd.close()
+        return try {
+            encryptedVolume.exportFile(
+                exportedFile.path,
+                FileOutputStream(pfd.fileDescriptor)
+            )
+        } finally {
+            runCatching { pfd.close() }
         }
     }
 

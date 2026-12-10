@@ -3,6 +3,8 @@ package sushi.hardcore.droidfs
 import android.content.Context
 import coil3.ImageLoader
 import kotlinx.coroutines.CoroutineScope
+import java.util.concurrent.ConcurrentHashMap
+import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
 import sushi.hardcore.droidfs.content_providers.VolumeProvider
 import sushi.hardcore.droidfs.filesystems.EncryptedVolume
 import sushi.hardcore.droidfs.util.Observable
@@ -14,9 +16,10 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
     }
 
     private var id = 0
-    private val volumes = HashMap<Int, VolumeResources>()
-    private val volumesData = HashMap<VolumeData, Int>()
+    private val volumes = ConcurrentHashMap<Int, VolumeResources>()
+    private val volumesData = ConcurrentHashMap<VolumeData, Int>()
 
+    @Synchronized
     fun insert(volume: EncryptedVolume, data: VolumeData): Int {
         volumes[id] = VolumeResources(volume, context)
         volumesData[data] = id
@@ -59,7 +62,9 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
 
     fun getVolumeCount() = volumes.size
 
+    @Synchronized
     fun closeVolume(id: Int) {
+        TemporaryFileProvider.wipeVolumeIfInitialized(id)
         volumes.remove(id)?.let { resources ->
             resources.destroy()
             resources.volume.closeVolume()
@@ -71,7 +76,9 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
         }
     }
 
+    @Synchronized
     fun closeAll() {
+        TemporaryFileProvider.wipeIfInitialized()
         volumes.values.forEach {
             it.destroy()
             it.volume.closeVolume()

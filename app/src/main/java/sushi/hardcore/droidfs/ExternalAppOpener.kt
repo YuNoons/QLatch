@@ -9,6 +9,9 @@ import androidx.preference.PreferenceManager
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
+import sushi.hardcore.droidfs.explorers.ExplorerElement
+import sushi.hardcore.droidfs.filesystems.EncryptedVolume
+import sushi.hardcore.droidfs.util.PathUtils
 import java.io.File
 
 /**
@@ -32,11 +35,27 @@ object ExternalAppOpener {
         volumeId: Int,
         onLaunched: () -> Unit = {},
         targetPackage: String? = null,
+        sortOrder: String = "name",
+        foldersFirst: Boolean = true,
     ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
         val showWarning = prefs.getBoolean(Constants.PREF_SHOW_EXTERNAL_OPEN_WARNING, true)
+        val browseSiblings = prefs.getBoolean(
+            Constants.PREF_EXTERNAL_OPEN_BROWSE_SIBLINGS,
+            true,
+        )
         if (!showWarning) {
-            exportAndOpen(activity, path, size, volumeId, onLaunched, targetPackage)
+            exportAndOpen(
+                activity = activity,
+                path = path,
+                size = size,
+                volumeId = volumeId,
+                onLaunched = onLaunched,
+                targetPackage = targetPackage,
+                browseSiblings = browseSiblings,
+                sortOrder = sortOrder,
+                foldersFirst = foldersFirst,
+            )
             return
         }
 
@@ -57,7 +76,17 @@ object ExternalAppOpener {
                         .putBoolean(Constants.PREF_SHOW_EXTERNAL_OPEN_WARNING, false)
                         .apply()
                 }
-                exportAndOpen(activity, path, size, volumeId, onLaunched, targetPackage)
+                exportAndOpen(
+                    activity = activity,
+                    path = path,
+                    size = size,
+                    volumeId = volumeId,
+                    onLaunched = onLaunched,
+                    targetPackage = targetPackage,
+                    browseSiblings = browseSiblings,
+                    sortOrder = sortOrder,
+                    foldersFirst = foldersFirst,
+                )
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -70,6 +99,9 @@ object ExternalAppOpener {
         volumeId: Int,
         onLaunched: () -> Unit,
         targetPackage: String?,
+        browseSiblings: Boolean,
+        sortOrder: String,
+        foldersFirst: Boolean,
     ) {
         val app = activity.application as VolumeManagerApp
         val exportedFile = runCatching {
@@ -88,7 +120,51 @@ object ExternalAppOpener {
         app.isExporting = true
         object : LoadingTask<Pair<Intent?, Int?>>(activity, messageResId) {
             override suspend fun doTask(): Pair<Intent?, Int?> {
-                val (intent, error) = fileShare.openWith(exportedFile, size, volumeId, targetPackage)
+                val mediaKind = when {
+                    FileTypes.isImage(path) -> "image"
+                    FileTypes.isVideo(path) -> "video"
+                    FileTypes.isAudio(path) -> "audio"
+                    else -> null
+                }
+                val siblingSelection = if (browseSiblings && mediaKind != null) {
+                    val volume = app.volumeManager.getVolume(volumeId)
+                    if (volume == null) {
+                        null
+                    } else {
+                        runCatching {
+                            buildSiblingSelection(
+                                volume = volume,
+                                path = path,
+                                mediaKind = mediaKind,
+                                sortOrder = sortOrder,
+                                foldersFirst = foldersFirst,
+                            )
+                        }.getOrNull()
+                    }
+                } else {
+                    null
+                }
+
+                val (intent, error) = if (siblingSelection != null) {
+                    val siblingPair = fileShare.openWithSiblings(
+                        initialExportedFile = exportedFile,
+                        siblings = siblingSelection.siblings,
+                        initialIndex = siblingSelection.initialIndex,
+                        volumeId = volumeId,
+                        folderName = siblingSelection.folderName,
+                        mimeWildcard = "${mediaKind ?: "application"}/*",
+                        includePlayerPlaylistExtras = mediaKind == "video" || mediaKind == "audio",
+                        targetPackage = targetPackage,
+                    )
+                    if (siblingPair.first != null) {
+                        siblingPair
+                    } else {
+                        fileShare.openWith(exportedFile, size, volumeId, targetPackage)
+                    }
+                } else {
+                    fileShare.openWith(exportedFile, size, volumeId, targetPackage)
+                }
+
                 if (intent == null) {
                     exportedFile.free()
                     return Pair(null, error)
@@ -103,7 +179,7 @@ object ExternalAppOpener {
                         Intent.createChooser(
                             intent,
                             activity.getString(R.string.open_in_another_app)
-                        )
+                        ).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     } else {
                         intent
                     },
@@ -134,6 +210,54 @@ object ExternalAppOpener {
                 }
             }
         }
+    }
+
+    private data class SiblingSelection(
+        val siblings: List<TemporaryFileProvider.SiblingSpec>,
+        val initialIndex: Int,
+        val folderName: String,
+    )
+
+    private fun buildSiblingSelection(
+        volume: EncryptedVolume,
+        path: String,
+        mediaKind: String,
+        sortOrder: String,
+        foldersFirst: Boolean,
+    ): SiblingSelection? {
+        val parentPath = PathUtils.getParentPath(path)
+        val siblings = volume.readDir(parentPath)
+            ?.filter { element ->
+                element.isRegularFile && when (mediaKind) {
+                    "image" -> FileTypes.isImage(element.name)
+                    "video" -> FileTypes.isVideo(element.name)
+                    "audio" -> FileTypes.isAudio(element.name)
+                    else -> false
+                }
+            }
+            ?.toMutableList()
+            ?: return null
+        if (siblings.size <= 1) return null
+        ExplorerElement.sortBy(sortOrder, foldersFirst, siblings)
+        val currentIndex = siblings.indexOfFirst { it.fullPath == path }
+        if (currentIndex < 0) return null
+
+        var start = (currentIndex - 100).coerceAtLeast(0)
+        var end = (start + 200).coerceAtMost(siblings.size)
+        start = (end - 200).coerceAtLeast(0)
+        val selected = siblings.subList(start, end)
+        val specs = selected.map {
+            TemporaryFileProvider.SiblingSpec(
+                path = it.fullPath,
+                size = it.stat.size,
+                lastModifiedMs = it.stat.mTime,
+            )
+        }
+        return SiblingSelection(
+            siblings = specs,
+            initialIndex = currentIndex - start,
+            folderName = File(parentPath).name.ifBlank { "QLatch" },
+        )
     }
 
     private fun showOpenError(activity: BaseActivity, errorResId: Int) {
