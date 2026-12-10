@@ -569,5 +569,9 @@ Do you want to permanently delete the unencrypted original folder?</string>
     <string name="update_install_ready_message">The update has been downloaded. Open the system installer?</string>
     <string name="install">Install</string>
     <string name="update_install_failed">Could not open the installer: %s</string>
+    <string name="update_apk_wrong_package">This APK belongs to another app (%1$s). Installation cancelled.</string>
+    <string name="update_apk_older">The APK build (%1$d) is older than the installed build (%2$d). Installation cancelled.</string>
+    <string name="update_apk_signature_mismatch">The APK signature does not match the installed QLatch. Installation cancelled.</string>
+    <string name="update_apk_verify_failed">Could not verify the downloaded APK: %1$s.</string>
 
 </resources>

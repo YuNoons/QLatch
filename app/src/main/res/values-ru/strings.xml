@@ -560,5 +560,9 @@
     <string name="update_install_ready_message">Обновление скачано. Открыть системный установщик?</string>
     <string name="install">Установить</string>
     <string name="update_install_failed">Не удалось открыть установщик: %s</string>
+    <string name="update_apk_wrong_package">APK относится к другому приложению (%1$s). Установка отменена.</string>
+    <string name="update_apk_older">Сборка в APK (%1$d) старее установленной (%2$d). Установка отменена.</string>
+    <string name="update_apk_signature_mismatch">Подпись APK не совпадает с установленным QLatch. Установка отменена.</string>
+    <string name="update_apk_verify_failed">Не удалось проверить скачанный APK: %1$s.</string>
 
 </resources>

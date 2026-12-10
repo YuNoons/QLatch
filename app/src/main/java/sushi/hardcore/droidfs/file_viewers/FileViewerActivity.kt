@@ -174,31 +174,35 @@ abstract class FileViewerActivity : BaseActivity() {
      */
     protected suspend fun playlistNext(forward: Boolean): Boolean {
         createPlaylist()
-        val size = fileViewerViewModel.playlist.size
-        if (size <= 1) return false
-        val previousIndex = fileViewerViewModel.currentPlaylistIndex.coerceAtLeast(0)
-        fileViewerViewModel.currentPlaylistIndex = if (forward) {
-            (previousIndex + 1).mod(size)
-        } else {
-            (previousIndex - 1).mod(size)
+        return playlistMutex.withLock {
+            val size = fileViewerViewModel.playlist.size
+            if (size <= 1) return@withLock false
+            val previousIndex = fileViewerViewModel.currentPlaylistIndex.coerceAtLeast(0)
+            fileViewerViewModel.currentPlaylistIndex = if (forward) {
+                (previousIndex + 1).mod(size)
+            } else {
+                (previousIndex - 1).mod(size)
+            }
+            updateCurrentItem()
+            fileViewerViewModel.currentPlaylistIndex != previousIndex
         }
-        updateCurrentItem()
-        return fileViewerViewModel.currentPlaylistIndex != previousIndex
     }
 
     protected suspend fun deleteCurrentFile(): Boolean {
         createPlaylist()
-        return if (encryptedVolume.deleteFile(fileViewerViewModel.filePath!!)) {
-            fileViewerViewModel.playlist.removeAt(fileViewerViewModel.currentPlaylistIndex)
-            if (fileViewerViewModel.playlist.isNotEmpty()) {
-                if (fileViewerViewModel.currentPlaylistIndex == fileViewerViewModel.playlist.size) {
-                    fileViewerViewModel.currentPlaylistIndex = 0
+        return playlistMutex.withLock {
+            if (encryptedVolume.deleteFile(fileViewerViewModel.filePath!!)) {
+                fileViewerViewModel.playlist.removeAt(fileViewerViewModel.currentPlaylistIndex)
+                if (fileViewerViewModel.playlist.isNotEmpty()) {
+                    if (fileViewerViewModel.currentPlaylistIndex == fileViewerViewModel.playlist.size) {
+                        fileViewerViewModel.currentPlaylistIndex = 0
+                    }
+                    updateCurrentItem()
                 }
-                updateCurrentItem()
+                true
+            } else {
+                false
             }
-            true
-        } else {
-            false
         }
     }
 

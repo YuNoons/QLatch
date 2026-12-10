@@ -128,8 +128,9 @@ androidComponents {
             def abi = abiFilter?.identifier
             def abiCode = abi ? (project.ext.abiCodes[abi] ?: 0) : 0
             def baseVersionCode = output.versionCode.get()
-            output.versionCode.set(baseVersionCode * 10 + abiCode)
-            output.outputFileName.set("QLatch-v${android.defaultConfig.versionName}-${variant.name}-${abi ?: 'universal'}.apk")
+            def finalVersionCode = baseVersionCode * 10 + abiCode
+            output.versionCode.set(finalVersionCode)
+            output.outputFileName.set("QLatch-v${android.defaultConfig.versionName}-code${finalVersionCode}-${variant.name}-${abi ?: 'universal'}.apk")
         }
     }
 }
