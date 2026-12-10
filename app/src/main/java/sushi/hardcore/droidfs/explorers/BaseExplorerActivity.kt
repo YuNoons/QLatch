@@ -848,9 +848,7 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
 
     override fun onResume() {
         super.onResume()
-        if (waitingForExternalApp || app.consumeReturnedFromExternalApp()) {
-            waitingForExternalApp = false
-        }
+        waitingForExternalApp = false
         refreshCurrentDirectory()
     }
 }

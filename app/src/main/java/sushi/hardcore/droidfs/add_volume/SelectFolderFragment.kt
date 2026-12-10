@@ -60,7 +60,7 @@ class SelectFolderFragment : PickTargetFragment() {
 
     override fun onPickButtonClicked() {
         launchPickerWithPermissions {
-            app.isStartingExternalApp = true
+            app.markExternalAppLaunched()
             PathUtils.safePickDirectory(pickDirectory, requireContext())
         }
     }

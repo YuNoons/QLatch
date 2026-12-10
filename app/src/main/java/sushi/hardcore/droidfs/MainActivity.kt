@@ -329,6 +329,24 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         volumeDatabase.removeVolume(volume)
     }
 
+    private fun deleteHiddenVolumeAsync(
+        volumes: List<VolumeData>,
+        index: Int,
+        nextApplyToAll: Boolean?,
+    ) {
+        val volume = volumes[index]
+        volumeManager.getVolumeId(volume)?.let { volumeManager.closeVolume(it) }
+        val dir = File(volume.getFullPath(filesDir.path))
+        object : LoadingTask<Boolean>(this, R.string.file_op_delete_msg) {
+            override suspend fun doTask(): Boolean {
+                return PathUtils.recursiveRemoveDirectory(dir)
+            }
+        }.startTask(lifecycleScope) {
+            volumeDatabase.removeVolume(volume)
+            removeVolumes(volumes, index + 1, nextApplyToAll)
+        }
+    }
+
     private fun removeVolumes(volumes: List<VolumeData>, i: Int = 0, doDeleteVolumeContent: Boolean? = null) {
         if (i < volumes.size) {
             if (volumes[i].isHidden) {
@@ -350,9 +368,11 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
                             removeVolumes(volumes, i + 1, if (dialogBinding.checkboxApplyToAll.isChecked) false else null)
                         }
                         .setNegativeButton(R.string.delete_volume) { _, _ ->
-                            PathUtils.recursiveRemoveDirectory(File(volumes[i].getFullPath(filesDir.path)))
-                            removeVolume(volumes[i])
-                            removeVolumes(volumes, i + 1, if (dialogBinding.checkboxApplyToAll.isChecked) true else null)
+                            deleteHiddenVolumeAsync(
+                                volumes,
+                                i,
+                                if (dialogBinding.checkboxApplyToAll.isChecked) true else null,
+                            )
                         }
                         .setOnCancelListener {
                             volumeAdapter.refresh()
@@ -362,10 +382,11 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
                         .show()
                 } else {
                     if (doDeleteVolumeContent) {
-                        PathUtils.recursiveRemoveDirectory(File(volumes[i].getFullPath(filesDir.path)))
+                        deleteHiddenVolumeAsync(volumes, i, doDeleteVolumeContent)
+                    } else {
+                        removeVolume(volumes[i])
+                        removeVolumes(volumes, i + 1, doDeleteVolumeContent)
                     }
-                    removeVolume(volumes[i])
-                    removeVolumes(volumes, i + 1, doDeleteVolumeContent)
                 }
             } else {
                 removeVolume(volumes[i])
@@ -451,7 +472,7 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
                 selectedVolumePosition = volumeAdapter.selectedItems.elementAt(0)
                 val volume = volumeAdapter.volumes[selectedVolumePosition!!]
                 if (volume.isHidden) {
-                    (application as VolumeManagerApp).isStartingExternalApp = true
+                    (application as VolumeManagerApp).markExternalAppLaunched()
                     PathUtils.safePickDirectory(pickDirectory, this)
                 } else {
                     val hiddenVolumeFile = File(VolumeData.getHiddenVolumeFullPath(filesDir.path, volume.shortName))

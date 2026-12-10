@@ -67,7 +67,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:label="@string/title_activity_settings"/>
-        <activity android:name=".add_volume.AddVolumeActivity"/>
+        <activity android:name=".add_volume.AddVolumeActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".ChangePasswordActivity"/>
         <activity android:name=".explorers.ExplorerActivity"/>
         <activity android:name=".explorers.ExplorerActivityPick"/>

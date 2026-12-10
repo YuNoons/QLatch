@@ -243,6 +243,14 @@ class AddVolumeActivity : BaseActivity() {
         }
     }
 
+    private fun deleteDirectoryAsync(dir: File, onFinished: (Boolean) -> Unit) {
+        object : LoadingTask<Boolean>(this, R.string.file_op_delete_msg) {
+            override suspend fun doTask(): Boolean {
+                return PathUtils.recursiveRemoveDirectory(dir)
+            }
+        }.startTask(lifecycleScope, onFinished)
+    }
+
     /**
      * Encrypts the content of a plain folder into the freshly created volume, then
      * asks whether the original folder must be deleted.
@@ -285,33 +293,35 @@ class AddVolumeActivity : BaseActivity() {
                 when (importRes.taskResult.state) {
                     TaskResult.State.SUCCESS -> {
                         if (deleteSourceAfterImport) {
-                            val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
-                            val message = if (deleted) {
-                                getString(R.string.encrypt_folder_replaced_message, volume.shortName)
-                            } else {
-                                getString(R.string.originals_delete_failed) + keptPathMessage
-                            }
-                            MaterialAlertDialogBuilder(this@AddVolumeActivity)
-                                .setTitle(R.string.encrypt_folder_done_title)
-                                .setMessage(message)
-                                .setCancelable(false)
-                                .setPositiveButton(R.string.ok) { _, _ ->
-                                    startExplorerWithVolume(volume, volumeId)
+                            deleteDirectoryAsync(srcDir) { deleted ->
+                                val message = if (deleted) {
+                                    getString(R.string.encrypt_folder_replaced_message, volume.shortName)
+                                } else {
+                                    getString(R.string.originals_delete_failed) + keptPathMessage
                                 }
-                                .show()
+                                MaterialAlertDialogBuilder(this@AddVolumeActivity)
+                                    .setTitle(R.string.encrypt_folder_done_title)
+                                    .setMessage(message)
+                                    .setCancelable(false)
+                                    .setPositiveButton(R.string.ok) { _, _ ->
+                                        startExplorerWithVolume(volume, volumeId)
+                                    }
+                                    .show()
+                            }
                         } else {
                             MaterialAlertDialogBuilder(this@AddVolumeActivity)
                                 .setTitle(R.string.encrypt_folder_done_title)
                                 .setMessage(getString(R.string.encrypt_folder_delete_source_msg, srcDir.name, importRes.importedFileCount))
                                 .setCancelable(false)
                                 .setPositiveButton(R.string.delete_originals) { _, _ ->
-                                    val deleted = PathUtils.recursiveRemoveDirectory(srcDir)
-                                    Toast.makeText(
-                                        this@AddVolumeActivity,
-                                        if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    startExplorerWithVolume(volume, volumeId)
+                                    deleteDirectoryAsync(srcDir) { deleted ->
+                                        Toast.makeText(
+                                            this@AddVolumeActivity,
+                                            if (deleted) R.string.originals_deleted else R.string.originals_delete_failed,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        startExplorerWithVolume(volume, volumeId)
+                                    }
                                 }
                                 .setNegativeButton(R.string.keep_originals) { _, _ ->
                                     startExplorerWithVolume(volume, volumeId)

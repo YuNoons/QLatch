@@ -90,7 +90,7 @@ abstract class PickTargetFragment : Fragment() {
             if (android.os.Environment.isExternalStorageManager()) {
                 launch()
             } else {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 startActivity(
                     Intent(
                         android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -110,7 +110,7 @@ abstract class PickTargetFragment : Fragment() {
             ) {
                 launch()
             } else {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 askStoragePermissions.launch(
                     arrayOf(
                         Manifest.permission.READ_EXTERNAL_STORAGE,

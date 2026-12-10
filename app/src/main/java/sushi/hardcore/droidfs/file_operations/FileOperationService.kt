@@ -383,7 +383,7 @@ class FileOperationService : Service() {
                                 .setTitle(R.string.warning)
                                 .setMessage(R.string.notification_denied_msg)
                                 .setPositiveButton(R.string.settings) { _, _ ->
-                                    (application as VolumeManagerApp).isStartingExternalApp = true
+                                    (application as VolumeManagerApp).markExternalAppLaunched()
                                     activity.startActivity(
                                         Intent(
                                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

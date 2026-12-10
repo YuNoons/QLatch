@@ -136,7 +136,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             .setTitle(R.string.decrypt_warning_title)
             .setMessage(getString(R.string.decrypt_selected_warning_msg, explorerAdapter.selectedItems.size))
             .setPositiveButton(R.string.decrypt_continue) { _, _ ->
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickExportDirectory, this)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -149,7 +149,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             .setTitle(R.string.decrypt_warning_title)
             .setMessage(getString(R.string.decrypt_volume_warning_msg, volumeName.ifBlank { "QLatch" }))
             .setPositiveButton(R.string.decrypt_continue) { _, _ ->
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickExportVolumeDirectory, this)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -324,11 +324,11 @@ class ExplorerActivity : BaseExplorerActivity() {
                         pickFromOtherVolumes.launch(intent)
                     }
                     "importFiles" -> {
-                        app.isStartingExternalApp = true
+                        app.markExternalAppLaunched()
                         pickFiles.launch(arrayOf("*/*"))
                     }
                     "importFolder" -> {
-                        app.isStartingExternalApp = true
+                        app.markExternalAppLaunched()
                         pickImportDirectory.launch(null)
                     }
                     "createFile" -> {
@@ -361,11 +361,11 @@ class ExplorerActivity : BaseExplorerActivity() {
                 }
             }
             ExplorerActionRegistry.ACTION_IMPORT_FILES -> {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 pickFiles.launch(arrayOf("*/*"))
             }
             ExplorerActionRegistry.ACTION_IMPORT_FOLDER -> {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 PathUtils.safePickDirectory(pickImportDirectory, this)
             }
             ExplorerActionRegistry.ACTION_OPEN_EXTERNAL -> {
@@ -464,11 +464,11 @@ class ExplorerActivity : BaseExplorerActivity() {
             if (intent == null) {
                 onExportFailed(error!!)
             } else {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 try {
                     startActivity(Intent.createChooser(intent, getString(R.string.share_chooser)))
                 } catch (_: Exception) {
-                    app.isStartingExternalApp = false
+                    app.cancelExternalAppLaunch()
                     TemporaryFileProvider.instance.wipe()
                     MaterialAlertDialogBuilder(this@ExplorerActivity)
                         .setTitle(R.string.error)

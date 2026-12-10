@@ -11,6 +11,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import sushi.hardcore.droidfs.BuildConfig
 import sushi.hardcore.droidfs.Constants
 import sushi.hardcore.droidfs.FingerprintProtector
@@ -252,6 +257,12 @@ class CreateVolumeFragment: Fragment() {
      *  - if it existed (the "create volume here" flow always uses an empty folder),
      *    only the engine's own files are removed.
      */
+    private fun isCreationStillNeeded(): Boolean {
+        return isAdded &&
+            activity?.isFinishing == false &&
+            activity?.isDestroyed == false
+    }
+
     private fun rollbackCreatedVolume(dirExistedBefore: Boolean) {
         val dir = File(volumePath)
         if (dirExistedBefore) {
@@ -348,13 +359,22 @@ class CreateVolumeFragment: Fragment() {
                             Arrays.fill(password, 0)
                             return when {
                                 result >= 0 -> {
-                                    keepMovedSource = true
-                                    CreateResult(
-                                        CreateStatus.SUCCESS,
-                                        EncryptedVolume.GOCRYPTFS_VOLUME_TYPE,
-                                        sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
-                                        deleteSourceAfterImport = replaceSourceFolder,
-                                    )
+                                    if (!isCreationStillNeeded() ||
+                                        !currentCoroutineContext().isActive
+                                    ) {
+                                        encryptedVolume.value?.closeVolume()
+                                        encryptedVolume.value = null
+                                        rollbackCreatedVolume(dirExistedBefore)
+                                        CreateResult(CreateStatus.CREATE_FAILED)
+                                    } else {
+                                        keepMovedSource = true
+                                        CreateResult(
+                                            CreateStatus.SUCCESS,
+                                            EncryptedVolume.GOCRYPTFS_VOLUME_TYPE,
+                                            sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                            deleteSourceAfterImport = replaceSourceFolder,
+                                        )
+                                    }
                                 }
                                 result == GocryptfsVolume.CREATE_RESULT_OPEN_FAILED -> {
                                     rollbackCreatedVolume(dirExistedBefore)
@@ -377,13 +397,22 @@ class CreateVolumeFragment: Fragment() {
                             )
                             Arrays.fill(password, 0)
                             return if (encryptedVolume.value != null) {
-                                keepMovedSource = true
-                                CreateResult(
-                                    CreateStatus.SUCCESS,
-                                    EncryptedVolume.CRYFS_VOLUME_TYPE,
-                                    sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
-                                    deleteSourceAfterImport = replaceSourceFolder,
-                                )
+                                if (!isCreationStillNeeded() ||
+                                    !currentCoroutineContext().isActive
+                                ) {
+                                    encryptedVolume.value?.closeVolume()
+                                    encryptedVolume.value = null
+                                    rollbackCreatedVolume(dirExistedBefore)
+                                    CreateResult(CreateStatus.CREATE_FAILED)
+                                } else {
+                                    keepMovedSource = true
+                                    CreateResult(
+                                        CreateStatus.SUCCESS,
+                                        EncryptedVolume.CRYFS_VOLUME_TYPE,
+                                        sourceFolderPath = movedSourceDir?.path ?: sourceFolderToEncrypt,
+                                        deleteSourceAfterImport = replaceSourceFolder,
+                                    )
+                                }
                             } else {
                                 rollbackCreatedVolume(dirExistedBefore)
                                 CreateResult(CreateStatus.CREATE_FAILED)
@@ -397,7 +426,25 @@ class CreateVolumeFragment: Fragment() {
                     }
                 }
             }.startTask(lifecycleScope) { result ->
-                if (!isAdded) return@startTask
+                if (!isAdded) {
+                    if (result.status == CreateStatus.SUCCESS) {
+                        encryptedVolume.value?.closeVolume()
+                        encryptedVolume.value = null
+                        val movedPath = result.sourceFolderPath
+                        val originalPath = sourceFolderToEncrypt
+                        GlobalScope.launch(Dispatchers.IO) {
+                            PathUtils.recursiveRemoveDirectory(File(volumePath))
+                            if (result.deleteSourceAfterImport &&
+                                movedPath != null &&
+                                originalPath != null &&
+                                movedPath != originalPath
+                            ) {
+                                File(movedPath).renameTo(File(originalPath))
+                            }
+                        }
+                    }
+                    return@startTask
+                }
                 when (result.status) {
                     CreateStatus.SUCCESS -> {
                         sourceFolderToEncrypt = result.sourceFolderPath

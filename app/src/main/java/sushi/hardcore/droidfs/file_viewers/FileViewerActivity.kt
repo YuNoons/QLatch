@@ -267,10 +267,7 @@ abstract class FileViewerActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        val app = application as VolumeManagerApp
-        if (waitingForExternalApp || app.consumeReturnedFromExternalApp()) {
-            waitingForExternalApp = false
-        }
+        waitingForExternalApp = false
     }
 
     override fun onDestroy() {

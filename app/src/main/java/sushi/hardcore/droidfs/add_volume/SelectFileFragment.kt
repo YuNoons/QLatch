@@ -74,10 +74,11 @@ class SelectFileFragment : PickTargetFragment() {
 
     override fun onPickButtonClicked() {
         launchPickerWithPermissions {
-            app.isStartingExternalApp = true
+            app.markExternalAppLaunched()
             try {
                 pickFile.launch(arrayOf("*/*"))
             } catch (_: android.content.ActivityNotFoundException) {
+                app.cancelExternalAppLaunch()
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.error)
                     .setMessage(R.string.open_tree_failed)

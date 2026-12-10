@@ -1,6 +1,8 @@
 package sushi.hardcore.droidfs
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -51,29 +53,43 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     var isStartingExternalApp = false
     @Volatile
     private var externalAppWentBackground = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val externalLaunchResetRunnable = Runnable {
+        if (isStartingExternalApp && !externalAppWentBackground) {
+            isStartingExternalApp = false
+            TemporaryFileProvider.wipeIfInitialized()
+        }
+    }
 
     fun markExternalAppLaunched() {
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
         isStartingExternalApp = true
         externalAppWentBackground = false
     }
 
     fun cancelExternalAppLaunch() {
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
         isStartingExternalApp = false
         externalAppWentBackground = false
     }
 
     /**
-     * Returns true only when the user actually left QLatch for the external app
-     * (onStop ran) and has now returned. This avoids clearing temporary files during
-     * the short resume that can happen when Android's chooser closes.
+     * Called from BaseActivity.onResume().
+     * If QLatch actually went to background for the external app, clear immediately.
+     * If it only resumed after dismissing the system chooser/permission dialog, wait
+     * briefly for a real onStop(); otherwise clear the stale flag.
      */
-    fun consumeReturnedFromExternalApp(): Boolean {
-        if (isStartingExternalApp && externalAppWentBackground) {
+    fun onActivityResumedAfterExternalLaunch(): Boolean {
+        if (!isStartingExternalApp) return false
+        if (externalAppWentBackground) {
+            mainHandler.removeCallbacks(externalLaunchResetRunnable)
             isStartingExternalApp = false
             externalAppWentBackground = false
             TemporaryFileProvider.wipeIfInitialized()
             return true
         }
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
+        mainHandler.postDelayed(externalLaunchResetRunnable, 800L)
         return false
     }
 
@@ -113,7 +129,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
                 volumeManager.closeAll()
             }
             if (!usfBackground || !isExporting) {
-                TemporaryFileProvider.instance.wipe()
+                TemporaryFileProvider.wipeIfInitialized()
             }
             updateServicesStates()
         }
@@ -180,6 +196,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     override fun onResume(owner: LifecycleOwner) {
         isAppInForeground = true
         if (externalAppWentBackground) {
+            mainHandler.removeCallbacks(externalLaunchResetRunnable)
             isStartingExternalApp = false
             externalAppWentBackground = false
             TemporaryFileProvider.wipeIfInitialized()
@@ -188,6 +205,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
 
     override fun onStop(owner: LifecycleOwner) {
         isAppInForeground = false
+        mainHandler.removeCallbacks(externalLaunchResetRunnable)
         if (isStartingExternalApp) {
             externalAppWentBackground = true
             return
@@ -202,7 +220,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
             volumeManager.closeAll()
         }
         if (!usfBackground || !isExporting) {
-            TemporaryFileProvider.instance.wipe()
+            TemporaryFileProvider.wipeIfInitialized()
         }
     }
 }
