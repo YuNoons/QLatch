@@ -120,71 +120,93 @@ object ExternalAppOpener {
         app.isExporting = true
         object : LoadingTask<Pair<Intent?, Int?>>(activity, messageResId) {
             override suspend fun doTask(): Pair<Intent?, Int?> {
-                val mediaKind = when {
-                    FileTypes.isImage(path) -> "image"
-                    FileTypes.isVideo(path) -> "video"
-                    FileTypes.isAudio(path) -> "audio"
-                    else -> null
-                }
-                val siblingSelection = if (browseSiblings && mediaKind != null) {
-                    val volume = app.volumeManager.getVolume(volumeId)
-                    if (volume == null) {
-                        null
-                    } else {
-                        runCatching {
-                            buildSiblingSelection(
-                                volume = volume,
-                                path = path,
-                                mediaKind = mediaKind,
-                                sortOrder = sortOrder,
-                                foldersFirst = foldersFirst,
-                            )
-                        }.getOrNull()
+                return try {
+                    val mediaKind = when {
+                        FileTypes.isImage(path) -> "image"
+                        FileTypes.isVideo(path) -> "video"
+                        FileTypes.isAudio(path) -> "audio"
+                        else -> null
                     }
-                } else {
-                    null
-                }
+                    val siblingSelection = if (browseSiblings && mediaKind != null) {
+                        val volume = app.volumeManager.getVolume(volumeId)
+                        if (volume == null || volume.isClosed()) {
+                            null
+                        } else {
+                            runCatching {
+                                buildSiblingSelection(
+                                    volume = volume,
+                                    path = path,
+                                    mediaKind = mediaKind,
+                                    sortOrder = sortOrder,
+                                    foldersFirst = foldersFirst,
+                                )
+                            }.getOrNull()
+                        }
+                    } else {
+                        null
+                    }
 
-                val (intent, error) = if (siblingSelection != null) {
-                    val siblingPair = fileShare.openWithSiblings(
-                        initialExportedFile = exportedFile,
-                        siblings = siblingSelection.siblings,
-                        initialIndex = siblingSelection.initialIndex,
-                        volumeId = volumeId,
-                        folderName = siblingSelection.folderName,
-                        mimeWildcard = "${mediaKind ?: "application"}/*",
-                        includePlayerPlaylistExtras = mediaKind == "video" || mediaKind == "audio",
-                        targetPackage = targetPackage,
-                    )
-                    if (siblingPair.first != null) {
-                        siblingPair
+                    val pair = if (siblingSelection != null) {
+                        val siblingPair = fileShare.openWithSiblings(
+                            initialExportedFile = exportedFile,
+                            siblings = siblingSelection.siblings,
+                            initialIndex = siblingSelection.initialIndex,
+                            volumeId = volumeId,
+                            folderName = siblingSelection.folderName,
+                            mimeWildcard = "${mediaKind ?: "application"}/*",
+                            includePlayerPlaylistExtras = mediaKind == "video" || mediaKind == "audio",
+                            targetPackage = targetPackage,
+                        )
+                        if (siblingPair.first != null) {
+                            siblingPair
+                        } else {
+                            val freshFile = TemporaryFileProvider.instance
+                                .encryptedFileProvider.createFile(path, size)
+                            if (freshFile != null) {
+                                exportedFile.free()
+                                fileShare.openWith(freshFile, size, volumeId, targetPackage)
+                            } else {
+                                Pair(null, R.string.export_failed_create)
+                            }
+                        }
                     } else {
                         fileShare.openWith(exportedFile, size, volumeId, targetPackage)
                     }
-                } else {
-                    fileShare.openWith(exportedFile, size, volumeId, targetPackage)
-                }
 
-                if (intent == null) {
-                    exportedFile.free()
-                    return Pair(null, error)
-                }
-                if (intent.resolveActivity(activity.packageManager) == null) {
-                    exportedFile.free()
-                    TemporaryFileProvider.instance.wipe()
-                    return Pair(null, R.string.open_with_app_missing)
-                }
-                return Pair(
-                    if (targetPackage == null) {
-                        Intent.createChooser(
-                            intent,
-                            activity.getString(R.string.open_in_another_app)
-                        ).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val intent = pair.first
+                    val error = pair.second
+                    if (intent != null && intent.clipData != null &&
+                        intent.resolveActivity(activity.packageManager) == null
+                    ) {
+                        intent.clipData = null
+                        intent.removeExtra("position")
+                        intent.removeExtra("video_list")
+                        intent.removeExtra("video_list.name")
+                        intent.removeExtra("video_list.is_explicit")
+                    }
+                    if (intent == null) {
+                        exportedFile.free()
+                        Pair(null, error)
+                    } else if (intent.resolveActivity(activity.packageManager) == null) {
+                        TemporaryFileProvider.wipeIfInitialized()
+                        Pair(null, R.string.open_with_app_missing)
                     } else {
-                        intent
-                    },
-                    null
-                )
+                        Pair(
+                            if (targetPackage == null) {
+                                Intent.createChooser(
+                                    intent,
+                                    activity.getString(R.string.open_in_another_app)
+                                ).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            } else {
+                                intent
+                            },
+                            null
+                        )
+                    }
+                } catch (_: Exception) {
+                    runCatching { exportedFile.free() }
+                    Pair(null, R.string.export_failed_export)
+                }
             }
         }.startTask(activity.lifecycleScope) { (intent, error) ->
             app.isExporting = false
@@ -195,17 +217,17 @@ object ExternalAppOpener {
                     showError(activity, error ?: R.string.export_failed_export)
                 }
             } else {
-                app.isStartingExternalApp = true
+                app.markExternalAppLaunched()
                 try {
                     activity.startActivity(intent)
                     onLaunched()
                 } catch (_: ActivityNotFoundException) {
-                    app.isStartingExternalApp = false
-                    TemporaryFileProvider.instance.wipe()
+                    app.cancelExternalAppLaunch()
+                    TemporaryFileProvider.wipeIfInitialized()
                     showOpenError(activity, R.string.open_with_app_missing)
                 } catch (_: Exception) {
-                    app.isStartingExternalApp = false
-                    TemporaryFileProvider.instance.wipe()
+                    app.cancelExternalAppLaunch()
+                    TemporaryFileProvider.wipeIfInitialized()
                     showOpenError(activity, R.string.open_with_app_missing)
                 }
             }
@@ -242,9 +264,9 @@ object ExternalAppOpener {
         val currentIndex = siblings.indexOfFirst { it.fullPath == path }
         if (currentIndex < 0) return null
 
-        var start = (currentIndex - 100).coerceAtLeast(0)
-        var end = (start + 200).coerceAtMost(siblings.size)
-        start = (end - 200).coerceAtLeast(0)
+        var start = (currentIndex - 25).coerceAtLeast(0)
+        var end = (start + 50).coerceAtMost(siblings.size)
+        start = (end - 50).coerceAtLeast(0)
         val selected = siblings.subList(start, end)
         val specs = selected.map {
             TemporaryFileProvider.SiblingSpec(

@@ -47,7 +47,35 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     private val lockOnScreenLockDelegate = AndroidUtils.LiveBooleanPreference("lock_on_screen_lock", true)
     private val lockOnScreenLock by lockOnScreenLockDelegate
     var isExporting = false
+    @Volatile
     var isStartingExternalApp = false
+    @Volatile
+    private var externalAppWentBackground = false
+
+    fun markExternalAppLaunched() {
+        isStartingExternalApp = true
+        externalAppWentBackground = false
+    }
+
+    fun cancelExternalAppLaunch() {
+        isStartingExternalApp = false
+        externalAppWentBackground = false
+    }
+
+    /**
+     * Returns true only when the user actually left QLatch for the external app
+     * (onStop ran) and has now returned. This avoids clearing temporary files during
+     * the short resume that can happen when Android's chooser closes.
+     */
+    fun consumeReturnedFromExternalApp(): Boolean {
+        if (isStartingExternalApp && externalAppWentBackground) {
+            isStartingExternalApp = false
+            externalAppWentBackground = false
+            TemporaryFileProvider.wipeIfInitialized()
+            return true
+        }
+        return false
+    }
 
     /**
      * True while the app is in the foreground (between [onResume] and [onStop] of
@@ -94,7 +122,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && (lockOnScreenLock || !usfBackground)) {
                 if (!isVolumeOperationInProgress) {
-                    isStartingExternalApp = false
+                    cancelExternalAppLaunch()
                     volumeManager.closeAll()
                     TemporaryFileProvider.wipeIfInitialized()
                 }
@@ -151,12 +179,17 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
 
     override fun onResume(owner: LifecycleOwner) {
         isAppInForeground = true
-        isStartingExternalApp = false
+        if (externalAppWentBackground) {
+            isStartingExternalApp = false
+            externalAppWentBackground = false
+            TemporaryFileProvider.wipeIfInitialized()
+        }
     }
 
     override fun onStop(owner: LifecycleOwner) {
         isAppInForeground = false
         if (isStartingExternalApp) {
+            externalAppWentBackground = true
             return
         }
         if (isVolumeOperationInProgress) {

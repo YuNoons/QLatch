@@ -366,6 +366,10 @@
     <string name="file_rule_expand">Show extensions</string>
     <string name="file_rule_collapse">Hide extensions</string>
     <string name="file_rule_mode_category">Same as category</string>
+    <string name="file_rule_category_overrides_title">Individual extension rules</string>
+    <string name="file_rule_category_overrides_message">This category has %1$d individual extension rules. They take priority over the category rule. Reset them so the new category rule applies to all files?</string>
+    <string name="file_rule_clear_overrides">Reset overrides</string>
+    <string name="file_rule_keep_overrides">Keep overrides</string>
 
     <!-- Appearance, theme & accent customization -->
     <string name="appearance_customize">Appearance &amp; accent glow</string>

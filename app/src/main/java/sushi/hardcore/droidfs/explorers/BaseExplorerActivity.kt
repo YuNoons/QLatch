@@ -848,10 +848,8 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
 
     override fun onResume() {
         super.onResume()
-        if (waitingForExternalApp || app.isStartingExternalApp) {
+        if (waitingForExternalApp || app.consumeReturnedFromExternalApp()) {
             waitingForExternalApp = false
-            app.isStartingExternalApp = false
-            TemporaryFileProvider.instance.wipe()
         }
         refreshCurrentDirectory()
     }

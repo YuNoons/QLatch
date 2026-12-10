@@ -1,7 +1,9 @@
 package sushi.hardcore.droidfs
 
+import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,13 +24,30 @@ abstract class LoadingTask<T>(val activity: FragmentActivity, loadingMessageResI
     abstract suspend fun doTask(): T
 
     fun startTask(scope: CoroutineScope, onDone: (T) -> Unit) {
-        dialogLoading.show()
+        if (!activity.isFinishing && !activity.isDestroyed) {
+            dialogLoading.show()
+        }
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                doTask()
+            var completed = false
+            var result: T? = null
+            try {
+                result = withContext(Dispatchers.IO) {
+                    doTask()
+                }
+                completed = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("LoadingTask", "Task failed", e)
+            } finally {
+                if (dialogLoading.isShowing) {
+                    runCatching { dialogLoading.dismiss() }
+                }
             }
-            dialogLoading.dismiss()
-            onDone(result)
+            if (completed && !activity.isFinishing && !activity.isDestroyed) {
+                @Suppress("UNCHECKED_CAST")
+                onDone(result as T)
+            }
         }
     }
 }

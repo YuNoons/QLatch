@@ -88,6 +88,8 @@ class TemporaryFileProvider : ContentProvider() {
     private val stateLock = Any()
     private val entries = ConcurrentHashMap<Uri, ProvidedEntry>()
     private val lruCache = LinkedHashMap<Uri, ProvidedEntry>(MAX_CACHED_FILES + 2, 0.75f, true)
+    @Volatile
+    private var pinnedUri: Uri? = null
     private var cachedBytes: Long = 0L
     private val sessionGeneration = AtomicLong(0L)
     private val entryIdCounter = AtomicLong(1L)
@@ -199,6 +201,9 @@ class TemporaryFileProvider : ContentProvider() {
                 uris.add(uri)
             }
         }
+        synchronized(stateLock) {
+            pinnedUri = uris.getOrNull(initialIndex)
+        }
         freeAsync(toEvict)
         return uris
     }
@@ -212,7 +217,7 @@ class TemporaryFileProvider : ContentProvider() {
             (lruCache.size > MAX_CACHED_FILES || cachedBytes > MAX_CACHED_BYTES)
         ) {
             val (key, candidate) = iterator.next()
-            if (key == protectedUri) continue
+            if (key == protectedUri || key == pinnedUri) continue
             iterator.remove()
             candidate.cachedFile?.let { file ->
                 candidate.cachedFile = null
@@ -332,6 +337,7 @@ class TemporaryFileProvider : ContentProvider() {
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
         val removed = synchronized(stateLock) {
+            if (pinnedUri == uri) pinnedUri = null
             lruCache.remove(uri)
             entries.remove(uri)
         } ?: return 0
@@ -356,12 +362,7 @@ class TemporaryFileProvider : ContentProvider() {
         opts: Bundle?,
     ): AssetFileDescriptor? {
         val pfd = openFile(uri, "r") ?: return null
-        val size = entries[uri]?.size ?: AssetFileDescriptor.UNKNOWN_LENGTH
-        return AssetFileDescriptor(
-            pfd,
-            0,
-            if (size >= 0) size else AssetFileDescriptor.UNKNOWN_LENGTH,
-        )
+        return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
@@ -375,25 +376,35 @@ class TemporaryFileProvider : ContentProvider() {
             throw FileNotFoundException("Volume closed for $uri")
         }
 
-        val exportedFile = ensureExported(uri, entry)
-            ?: throw FileNotFoundException("Failed to decrypt $uri")
-
-        val result = encryptedFileProvider.openFile(
-            exportedFile,
-            mode,
-            volumeResources,
-            false,
-            usfSafWrite,
-        )
-        return when (result.second) {
-            EncryptedFileProvider.Error.SUCCESS -> result.first
-            EncryptedFileProvider.Error.WRITE_ACCESS_DENIED -> {
-                Log.e(TAG, "Unauthorized write access requested from $callingPackage to $uri")
-                null
+        return entry.exportLock.withLock {
+            if (entry.generation != sessionGeneration.get() || entries[uri] !== entry) {
+                throw FileNotFoundException("Session expired: $uri")
             }
-            else -> {
-                result.second.log()
-                null
+            val exportedFile = ensureExported(uri, entry)
+                ?: throw FileNotFoundException("Failed to decrypt $uri")
+
+            val result = runCatching {
+                encryptedFileProvider.openFile(
+                    exportedFile,
+                    mode,
+                    volumeResources,
+                    false,
+                    usfSafWrite,
+                )
+            }.getOrElse { error ->
+                Log.e(TAG, "openFile failed for $uri", error)
+                throw FileNotFoundException("Failed to open $uri")
+            }
+            when (result.second) {
+                EncryptedFileProvider.Error.SUCCESS -> result.first
+                EncryptedFileProvider.Error.WRITE_ACCESS_DENIED -> {
+                    Log.e(TAG, "Unauthorized write access requested from $callingPackage to $uri")
+                    null
+                }
+                else -> {
+                    result.second.log()
+                    null
+                }
             }
         }
     }
@@ -402,6 +413,7 @@ class TemporaryFileProvider : ContentProvider() {
         val toFree = mutableListOf<EncryptedFileProvider.ExportedFile>()
         val urisToRevoke = mutableListOf<Uri>()
         synchronized(stateLock) {
+            pinnedUri = null
             val matching = entries.entries
                 .filter { it.value.volumeId == volumeId }
                 .toList()
@@ -441,6 +453,7 @@ class TemporaryFileProvider : ContentProvider() {
             }
             entries.clear()
             lruCache.clear()
+            pinnedUri = null
             cachedBytes = 0L
         }
         context?.let { ctx ->

@@ -357,6 +357,10 @@
     <string name="file_rule_expand">Показать расширения</string>
     <string name="file_rule_collapse">Скрыть расширения</string>
     <string name="file_rule_mode_category">Как в категории</string>
+    <string name="file_rule_category_overrides_title">Есть индивидуальные правила</string>
+    <string name="file_rule_category_overrides_message">У этой категории есть отдельные правила для расширений: %1$d. Они имеют приоритет над общим правилом. Сбросить их, чтобы новое правило категории применялось ко всем файлам?</string>
+    <string name="file_rule_clear_overrides">Сбросить исключения</string>
+    <string name="file_rule_keep_overrides">Оставить исключения</string>
 
     <!-- Внешний вид, темы и акцентная подсветка -->
     <string name="appearance_customize">Оформление и подсветка</string>

@@ -176,24 +176,18 @@ object FileOpenRulesDialog {
                 .setSingleChoiceItems(labels, checked) { modeDialog, which ->
                     when (which) {
                         0 -> {
-                            FileOpenRules.setCategoryRule(
-                                prefs,
+                            modeDialog.dismiss()
+                            applyCategoryRule(
                                 category,
                                 FileOpenRules.OpenAction.INTERNAL,
                             )
-                            modeDialog.dismiss()
-                            renderCategories()
-                            onRulesChanged()
                         }
                         1 -> {
-                            FileOpenRules.setCategoryRule(
-                                prefs,
+                            modeDialog.dismiss()
+                            applyCategoryRule(
                                 category,
                                 FileOpenRules.OpenAction.EXTERNAL,
                             )
-                            modeDialog.dismiss()
-                            renderCategories()
-                            onRulesChanged()
                         }
                         2 -> {
                             modeDialog.dismiss()
@@ -222,15 +216,51 @@ object FileOpenRulesDialog {
                     context.getString(category.labelRes),
                 ),
             ) { packageName ->
-                FileOpenRules.setCategoryRule(
-                    prefs,
+                applyCategoryRule(
                     category,
                     FileOpenRules.OpenAction.EXTERNAL,
                     packageName,
                 )
-                renderCategories()
-                onRulesChanged()
             }
+        }
+
+        private fun applyCategoryRule(
+            category: FileOpenRules.Category,
+            action: FileOpenRules.OpenAction,
+            packageName: String? = null,
+        ) {
+            val overrides = FileOpenRules.countCategoryExtensionOverrides(prefs, category)
+            if (overrides == 0) {
+                commitCategoryRule(category, action, packageName)
+                return
+            }
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.file_rule_category_overrides_title)
+                .setMessage(
+                    context.getString(
+                        R.string.file_rule_category_overrides_message,
+                        overrides,
+                    )
+                )
+                .setPositiveButton(R.string.file_rule_clear_overrides) { _, _ ->
+                    FileOpenRules.clearCategoryExtensionOverrides(prefs, category)
+                    commitCategoryRule(category, action, packageName)
+                }
+                .setNegativeButton(R.string.file_rule_keep_overrides) { _, _ ->
+                    commitCategoryRule(category, action, packageName)
+                }
+                .setNeutralButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun commitCategoryRule(
+            category: FileOpenRules.Category,
+            action: FileOpenRules.OpenAction,
+            packageName: String?,
+        ) {
+            FileOpenRules.setCategoryRule(prefs, category, action, packageName)
+            renderCategories()
+            onRulesChanged()
         }
 
         private fun showExtensionMode(

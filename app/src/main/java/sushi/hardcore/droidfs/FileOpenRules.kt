@@ -36,7 +36,7 @@ object FileOpenRules {
         IMAGE(
             "image",
             R.string.open_with_images,
-            listOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif"),
+            listOf("jpg", "jpeg", "jfif", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "dng", "tif", "tiff", "jxl"),
         ),
         VIDEO(
             "video",
@@ -329,6 +329,33 @@ object FileOpenRules {
         val map = getExtensionCategories(prefs)
         map[ext] = category
         saveExtensionCategories(prefs, map)
+    }
+
+    fun countCategoryExtensionOverrides(
+        prefs: SharedPreferences,
+        category: Category,
+    ): Int {
+        return getExtensionsForCategory(prefs, category).count { extension ->
+            getRule(prefs, extension).action != OpenAction.ASK
+        }
+    }
+
+    fun clearCategoryExtensionOverrides(
+        prefs: SharedPreferences,
+        category: Category,
+    ) {
+        val categoryExtensions = getExtensionsForCategory(prefs, category).toSet()
+        val rules = getAllRules(prefs)
+        val packages = getAllPackages(prefs)
+        var changed = false
+        for (extension in categoryExtensions) {
+            if (rules.remove(extension) != null) changed = true
+            if (packages.remove(extension) != null) changed = true
+        }
+        if (changed) {
+            saveAllRules(prefs, rules)
+            saveAllPackages(prefs, packages)
+        }
     }
 
     fun getExtensionsForCategory(

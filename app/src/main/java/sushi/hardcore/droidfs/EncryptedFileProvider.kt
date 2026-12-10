@@ -110,6 +110,10 @@ class EncryptedFileProvider(context: Context) {
         }
 
         override fun open(mode: Int, furtive: Boolean): ParcelFileDescriptor {
+            val accessMode = mode and ParcelFileDescriptor.MODE_READ_WRITE
+            if (!furtive && accessMode == ParcelFileDescriptor.MODE_READ_ONLY) {
+                return file.openIndependent(ParcelFileDescriptor.MODE_READ_ONLY)
+            }
             val fd = if (furtive) {
                 file.toParcelFileDescriptor()
             } else {
