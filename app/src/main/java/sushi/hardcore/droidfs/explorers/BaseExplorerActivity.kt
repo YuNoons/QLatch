@@ -386,13 +386,13 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
 
     /**
      * Resolution order:
-     * 1. An explicit extension rule from FileOpenRules.
-     * 2. The app selected for its extension, if any.
+     * 1. An explicit extension override.
+     * 2. The rule for the file category.
      * 3. The built-in viewer.
      */
     protected fun openFileElement(element: ExplorerElement) {
         val path = element.fullPath
-        val rule = FileOpenRules.resolveRule(sharedPrefs, path)
+        val rule = FileOpenRules.resolveEffectiveRule(sharedPrefs, path)
         when (rule.action) {
             FileOpenRules.OpenAction.EXTERNAL -> {
                 openFileExternally(element, rule.packageName)

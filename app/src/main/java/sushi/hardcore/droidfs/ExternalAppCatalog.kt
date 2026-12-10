@@ -18,6 +18,18 @@ object ExternalAppCatalog {
         return queryAppsForMime(context, mimeType)
     }
 
+    fun queryAppsForExtensions(context: Context, extensions: List<String>): List<AppOption> {
+        val found = LinkedHashMap<String, AppOption>()
+        for (extension in extensions) {
+            for (app in queryAppsForExtension(context, extension)) {
+                if (!found.containsKey(app.packageName)) {
+                    found[app.packageName] = app
+                }
+            }
+        }
+        return found.values.sortedBy { it.label.lowercase(Locale.getDefault()) }
+    }
+
     fun queryAppsForMime(context: Context, mimeType: String): List<AppOption> {
         val packageManager = context.packageManager
         val ownPackages = setOf(

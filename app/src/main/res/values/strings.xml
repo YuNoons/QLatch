@@ -320,9 +320,9 @@
     <string name="properties">Properties</string>
     <string name="file_properties_format">Name: %1$s\nPath: %2$s\nSize: %3$s\nModified: %4$s</string>
     <string name="file_open_rules_title">Open with</string>
-    <string name="file_open_rules_description">Choose a format and how it opens: inside QLatch or in an external app.</string>
+    <string name="file_open_rules_description">Tap a category to set a rule for all its files, or expand it to configure individual extensions.</string>
     <string name="file_open_rules_summary_empty">No rules — the built-in viewer is used</string>
-    <string name="file_open_rules_summary_count">Formats: %1$d (%2$s)</string>
+    <string name="file_open_rules_summary_count">Configured: %1$d (%2$s)</string>
     <string name="file_open_rules_empty_list">No custom rules yet. Add an extension above or tap a quick preset.</string>
     <string name="file_rule_quick_presets">Quick presets</string>
     <string name="file_rule_preset_pdf_ext">PDF → External</string>
@@ -340,7 +340,7 @@
     <string name="file_rule_add_button">Add format</string>
     <string name="file_rule_action_app">App: %1$s</string>
     <string name="file_rule_formats_title">Formats</string>
-    <string name="file_rule_tap_hint">Tap a format to change how it opens.</string>
+    <string name="file_rule_tap_hint">Tap a category for its default rule. The arrow shows its extensions.</string>
     <string name="file_rule_mode_title">How to open .%1$s?</string>
     <string name="file_rule_mode_internal">Only inside QLatch</string>
     <string name="file_rule_mode_external">Always in an external app</string>
@@ -349,6 +349,21 @@
     <string name="file_rule_no_apps">No suitable apps found</string>
     <string name="file_rule_delete">Delete rule</string>
     <string name="file_rule_delete_message">Delete the rule for .%1$s? The built-in viewer will be used.</string>
+    <string name="open_with_documents">Documents</string>
+    <string name="open_with_other">Other files</string>
+    <string name="file_rule_category_builtin">Built-in QLatch viewer</string>
+    <string name="file_rule_category_rule_title">How should «%1$s» open?</string>
+    <string name="file_rule_category_apps_title">App for the «%1$s» category</string>
+    <string name="file_rule_inherit_category">Same as category</string>
+    <string name="file_rule_override_prefix">Override: %1$s</string>
+    <string name="file_rule_reset">Reset</string>
+    <string name="file_rule_reset_category">Reset to built-in</string>
+    <string name="file_rule_add_extension">Add extension</string>
+    <string name="file_rule_add_extension_title">Extension for «%1$s»</string>
+    <string name="file_rule_extension_exists">This extension is already in the «%1$s» category</string>
+    <string name="file_rule_expand">Show extensions</string>
+    <string name="file_rule_collapse">Hide extensions</string>
+    <string name="file_rule_mode_category">Same as category</string>
 
     <!-- Appearance, theme & accent customization -->
     <string name="appearance_customize">Appearance &amp; accent glow</string>

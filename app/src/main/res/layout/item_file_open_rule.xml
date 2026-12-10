@@ -41,6 +41,19 @@
             android:layout_weight="1"
             android:textSize="13sp" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_reset_rule"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="6dp"
+            android:text="@string/file_rule_reset"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
         <ImageView
             android:layout_width="22dp"
             android:layout_height="22dp"

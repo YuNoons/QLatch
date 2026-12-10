@@ -311,9 +311,9 @@
     <string name="properties">Свойства</string>
     <string name="file_properties_format">Имя: %1$s\nПуть: %2$s\nРазмер: %3$s\nИзменён: %4$s</string>
     <string name="file_open_rules_title">Открывать с помощью</string>
-    <string name="file_open_rules_description">Выберите формат и способ открытия: внутри QLatch или во внешнем приложении.</string>
+    <string name="file_open_rules_description">Нажмите на категорию, чтобы задать общее правило, или раскройте её и настройте отдельные расширения.</string>
     <string name="file_open_rules_summary_empty">Правил нет — используется встроенный просмотрщик</string>
-    <string name="file_open_rules_summary_count">Форматов: %1$d (%2$s)</string>
+    <string name="file_open_rules_summary_count">Настроено: %1$d (%2$s)</string>
     <string name="file_open_rules_empty_list">Правила пока не заданы. Введите расширение выше или выберите быстрый пресет.</string>
     <string name="file_rule_quick_presets">Быстрые пресеты</string>
     <string name="file_rule_preset_pdf_ext">PDF → Внешнее</string>
@@ -331,7 +331,7 @@
     <string name="file_rule_add_button">Добавить формат</string>
     <string name="file_rule_action_app">Приложение: %1$s</string>
     <string name="file_rule_formats_title">Форматы</string>
-    <string name="file_rule_tap_hint">Нажмите на формат, чтобы изменить способ открытия.</string>
+    <string name="file_rule_tap_hint">Нажмите на категорию для общего правила. Стрелка раскрывает расширения.</string>
     <string name="file_rule_mode_title">Как открывать .%1$s?</string>
     <string name="file_rule_mode_internal">Только внутри QLatch</string>
     <string name="file_rule_mode_external">Всегда во внешнем приложении</string>
@@ -340,6 +340,21 @@
     <string name="file_rule_no_apps">Подходящих приложений не найдено</string>
     <string name="file_rule_delete">Удалить правило</string>
     <string name="file_rule_delete_message">Удалить правило для .%1$s? Будет использоваться встроенный просмотрщик.</string>
+    <string name="open_with_documents">Документы</string>
+    <string name="open_with_other">Другие файлы</string>
+    <string name="file_rule_category_builtin">Встроенный просмотрщик QLatch</string>
+    <string name="file_rule_category_rule_title">Как открывать «%1$s»?</string>
+    <string name="file_rule_category_apps_title">Приложение для категории «%1$s»</string>
+    <string name="file_rule_inherit_category">Как в категории</string>
+    <string name="file_rule_override_prefix">Своё правило: %1$s</string>
+    <string name="file_rule_reset">Сбросить</string>
+    <string name="file_rule_reset_category">Сбросить к встроенному</string>
+    <string name="file_rule_add_extension">Добавить расширение</string>
+    <string name="file_rule_add_extension_title">Расширение для «%1$s»</string>
+    <string name="file_rule_extension_exists">Это расширение уже есть в категории «%1$s»</string>
+    <string name="file_rule_expand">Показать расширения</string>
+    <string name="file_rule_collapse">Скрыть расширения</string>
+    <string name="file_rule_mode_category">Как в категории</string>
 
     <!-- Внешний вид, темы и акцентная подсветка -->
     <string name="appearance_customize">Оформление и подсветка</string>
