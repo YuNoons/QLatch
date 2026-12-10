@@ -35,11 +35,11 @@ import kotlinx.coroutines.yield
 import sushi.hardcore.droidfs.BaseActivity
 import sushi.hardcore.droidfs.Constants
 import sushi.hardcore.droidfs.ExternalAppOpener
+import sushi.hardcore.droidfs.ExternalAppCatalog
 import sushi.hardcore.droidfs.FileOpenRules
 import sushi.hardcore.droidfs.FileShare
 import sushi.hardcore.droidfs.FileTypes
 import sushi.hardcore.droidfs.LoadingTask
-import sushi.hardcore.droidfs.OpenWithPreferences
 import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.VolumeManagerApp
 import sushi.hardcore.droidfs.adapters.ExplorerElementAdapter
@@ -387,41 +387,26 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
     /**
      * Resolution order:
      * 1. An explicit extension rule from FileOpenRules.
-     * 2. The category app selected in "Open with".
+     * 2. The app selected for its extension, if any.
      * 3. The built-in viewer.
      */
     protected fun openFileElement(element: ExplorerElement) {
         val path = element.fullPath
-        when (FileOpenRules.resolveAction(sharedPrefs, path)) {
+        val rule = FileOpenRules.resolveRule(sharedPrefs, path)
+        when (rule.action) {
             FileOpenRules.OpenAction.EXTERNAL -> {
-                openFileExternally(element)
+                openFileExternally(element, rule.packageName)
             }
-            FileOpenRules.OpenAction.INTERNAL -> {
-                openInBuiltInViewerOrAsk(element)
-            }
+            FileOpenRules.OpenAction.INTERNAL,
             FileOpenRules.OpenAction.ASK -> {
-                val appPackage = OpenWithPreferences.configuredPackageForPath(
-                    this,
-                    sharedPrefs,
-                    path,
-                )
-                if (appPackage != null) {
-                    openFileExternally(element)
-                } else {
-                    openInBuiltInViewerOrAsk(element)
-                }
+                openInBuiltInViewerOrAsk(element)
             }
         }
     }
 
-    private fun openFileExternally(element: ExplorerElement) {
-        val appPackage = OpenWithPreferences.configuredPackageForPath(
-            this,
-            sharedPrefs,
-            element.fullPath,
-        )
-        if (appPackage != null) {
-            confirmOpenWithPackage(element.fullPath, element.stat.size, appPackage)
+    private fun openFileExternally(element: ExplorerElement, packageName: String?) {
+        if (packageName != null && ExternalAppCatalog.isInstalled(this, packageName)) {
+            confirmOpenWithPackage(element.fullPath, element.stat.size, packageName)
         } else {
             confirmOpenInAnotherApp(element.fullPath, element.stat.size)
         }

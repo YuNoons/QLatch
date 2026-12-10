@@ -3,22 +3,26 @@ package sushi.hardcore.droidfs
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.LayoutInflater
-import android.view.View
-import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 
 /**
- * Interactive BottomSheet for managing per-extension file opening rules
- * (e.g. pdf -> always external, png/jpg -> always internal).
+ * Simple per-format "Open with" editor.
+ *
+ * Tap a format row to choose: built-in viewer, external chooser, a specific
+ * installed app, or delete the rule.
  */
 object FileOpenRulesDialog {
+    private val commonExtensions = listOf(
+        "pdf", "png", "jpg", "jpeg", "webp",
+        "mp4", "mkv", "webm", "mp3", "m4a",
+        "txt", "md", "json", "docx", "xlsx", "pptx",
+    )
 
     fun show(
         context: Context,
@@ -26,104 +30,153 @@ object FileOpenRulesDialog {
         onRulesChanged: () -> Unit = {},
     ) {
         val dialog = BottomSheetDialog(context)
-        val root = LayoutInflater.from(context).inflate(R.layout.sheet_file_open_rules, null, false)
+        val root = LayoutInflater.from(context)
+            .inflate(R.layout.sheet_file_open_rules, null, false)
         dialog.setContentView(root)
 
         val rulesContainer = root.findViewById<LinearLayout>(R.id.rules_list_container)
-        val emptyText = root.findViewById<TextView>(R.id.text_no_rules)
         val inputExtensions = root.findViewById<TextInputEditText>(R.id.input_extensions)
-        val actionGroup = root.findViewById<RadioGroup>(R.id.radio_group_rule_action)
         val btnAddRule = root.findViewById<MaterialButton>(R.id.btn_add_rule)
         val btnDone = root.findViewById<MaterialButton>(R.id.btn_rules_done)
 
-        val chipPresetPdf = root.findViewById<Chip>(R.id.chip_preset_pdf_ext)
-        val chipPresetImages = root.findViewById<Chip>(R.id.chip_preset_img_int)
-        val chipPresetOffice = root.findViewById<Chip>(R.id.chip_preset_office_ext)
+        var renderRules: (() -> Unit)? = null
+        var showAppChooser: ((String) -> Unit)? = null
+        var confirmDelete: ((String) -> Unit)? = null
+        var showModeChooser: ((String) -> Unit)? = null
 
-        fun renderRules() {
+        showAppChooser = { extension ->
+            val apps = ExternalAppCatalog.queryAppsForExtension(context, extension)
+            if (apps.isEmpty()) {
+                Toast.makeText(context, R.string.file_rule_no_apps, Toast.LENGTH_SHORT).show()
+            } else {
+                val labels = apps.map { it.label }.toTypedArray()
+                MaterialAlertDialogBuilder(context)
+                    .setTitle(context.getString(R.string.file_rule_apps_title, extension))
+                    .setItems(labels) { _, which ->
+                        FileOpenRules.setRule(
+                            prefs,
+                            extension,
+                            FileOpenRules.OpenAction.EXTERNAL,
+                            apps[which].packageName,
+                        )
+                        renderRules?.invoke()
+                        onRulesChanged()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+        }
+
+        confirmDelete = { extension ->
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.file_rule_delete)
+                .setMessage(context.getString(R.string.file_rule_delete_message, extension))
+                .setPositiveButton(R.string.remove) { _, _ ->
+                    FileOpenRules.removeRule(prefs, extension)
+                    renderRules?.invoke()
+                    onRulesChanged()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        showModeChooser = { extension ->
+            val rule = FileOpenRules.getRule(prefs, extension)
+            val labels = arrayOf(
+                context.getString(R.string.file_rule_mode_internal),
+                context.getString(R.string.file_rule_mode_external),
+                context.getString(R.string.file_rule_mode_choose_app),
+            )
+            val checked = when {
+                rule.action == FileOpenRules.OpenAction.INTERNAL -> 0
+                rule.action == FileOpenRules.OpenAction.EXTERNAL &&
+                    rule.packageName != null -> 2
+                rule.action == FileOpenRules.OpenAction.EXTERNAL -> 1
+                else -> -1
+            }
+            val builder = MaterialAlertDialogBuilder(context)
+                .setTitle(context.getString(R.string.file_rule_mode_title, extension))
+                .setSingleChoiceItems(labels, checked) { modeDialog, which ->
+                    when (which) {
+                        0 -> {
+                            FileOpenRules.setRule(
+                                prefs,
+                                extension,
+                                FileOpenRules.OpenAction.INTERNAL,
+                            )
+                            modeDialog.dismiss()
+                            renderRules?.invoke()
+                            onRulesChanged()
+                        }
+                        1 -> {
+                            FileOpenRules.setRule(
+                                prefs,
+                                extension,
+                                FileOpenRules.OpenAction.EXTERNAL,
+                            )
+                            modeDialog.dismiss()
+                            renderRules?.invoke()
+                            onRulesChanged()
+                        }
+                        2 -> {
+                            modeDialog.dismiss()
+                            showAppChooser?.invoke(extension)
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+
+            if (rule.action != FileOpenRules.OpenAction.ASK) {
+                builder.setNeutralButton(R.string.file_rule_delete) { _, _ ->
+                    confirmDelete?.invoke(extension)
+                }
+            }
+            builder.show()
+        }
+
+        renderRules = {
             rulesContainer.removeAllViews()
             val rules = FileOpenRules.getAllRules(prefs)
-            emptyText.visibility = if (rules.isEmpty()) View.VISIBLE else View.GONE
-
+            val packages = FileOpenRules.getAllPackages(prefs)
+            val extensions = (commonExtensions + rules.keys + packages.keys).distinct()
             val inflater = LayoutInflater.from(context)
-            rules.forEach { (ext, action) ->
-                val row = inflater.inflate(R.layout.item_file_open_rule, rulesContainer, false)
-                val extBadge = row.findViewById<TextView>(R.id.text_rule_extension)
-                val actionLabel = row.findViewById<TextView>(R.id.text_rule_action)
-                val btnToggle = row.findViewById<MaterialButton>(R.id.btn_toggle_rule)
-                val btnDelete = row.findViewById<ImageButton>(R.id.btn_delete_rule)
 
-                extBadge.text = ".$ext"
-                actionLabel.text = FileOpenRules.actionLabel(context, action)
-                btnToggle.setText(
-                    if (action == FileOpenRules.OpenAction.EXTERNAL) {
-                        R.string.file_rule_switch_internal
-                    } else {
-                        R.string.file_rule_switch_external
-                    }
+            for (extension in extensions) {
+                val rule = rules[extension] ?: FileOpenRules.OpenAction.ASK
+                val packageName = if (rule == FileOpenRules.OpenAction.EXTERNAL) {
+                    packages[extension]
+                } else {
+                    null
+                }
+                val row = inflater.inflate(
+                    R.layout.item_file_open_rule,
+                    rulesContainer,
+                    false,
                 )
-
-                btnToggle.setOnClickListener {
-                    val next = if (action == FileOpenRules.OpenAction.EXTERNAL) {
-                        FileOpenRules.OpenAction.INTERNAL
-                    } else {
-                        FileOpenRules.OpenAction.EXTERNAL
-                    }
-                    FileOpenRules.setRule(prefs, ext, next)
-                    renderRules()
-                    onRulesChanged()
-                }
-
-                btnDelete.setOnClickListener {
-                    FileOpenRules.removeRule(prefs, ext)
-                    renderRules()
-                    onRulesChanged()
-                }
-
+                row.findViewById<TextView>(R.id.text_rule_extension).text = ".$extension"
+                row.findViewById<TextView>(R.id.text_rule_action).text =
+                    FileOpenRules.actionLabel(context, rule, packageName)
+                row.setOnClickListener { showModeChooser?.invoke(extension) }
                 rulesContainer.addView(row)
             }
         }
 
         btnAddRule.setOnClickListener {
-            val raw = inputExtensions.text?.toString().orEmpty()
-            val exts = FileOpenRules.parseExtensions(raw)
-            if (exts.isEmpty()) {
-                Toast.makeText(context, R.string.file_rule_enter_ext_hint, Toast.LENGTH_SHORT).show()
+            val extensions = FileOpenRules.parseExtensions(
+                inputExtensions.text?.toString().orEmpty()
+            )
+            if (extensions.isEmpty()) {
+                Toast.makeText(context, R.string.file_rule_enter_ext_hint, Toast.LENGTH_SHORT)
+                    .show()
                 return@setOnClickListener
             }
-            val selectedAction = when (actionGroup.checkedRadioButtonId) {
-                R.id.radio_rule_internal -> FileOpenRules.OpenAction.INTERNAL
-                else -> FileOpenRules.OpenAction.EXTERNAL
-            }
-            exts.forEach { ext -> FileOpenRules.setRule(prefs, ext, selectedAction) }
             inputExtensions.setText("")
-            renderRules()
-            onRulesChanged()
-        }
-
-        chipPresetPdf.setOnClickListener {
-            FileOpenRules.setRule(prefs, "pdf", FileOpenRules.OpenAction.EXTERNAL)
-            renderRules()
-            onRulesChanged()
-        }
-        chipPresetImages.setOnClickListener {
-            listOf("png", "jpg", "jpeg", "webp").forEach {
-                FileOpenRules.setRule(prefs, it, FileOpenRules.OpenAction.INTERNAL)
-            }
-            renderRules()
-            onRulesChanged()
-        }
-        chipPresetOffice.setOnClickListener {
-            listOf("docx", "xlsx", "pptx").forEach {
-                FileOpenRules.setRule(prefs, it, FileOpenRules.OpenAction.EXTERNAL)
-            }
-            renderRules()
-            onRulesChanged()
+            showModeChooser?.invoke(extensions.first())
         }
 
         btnDone.setOnClickListener { dialog.dismiss() }
 
-        renderRules()
+        renderRules?.invoke()
         dialog.show()
     }
 }

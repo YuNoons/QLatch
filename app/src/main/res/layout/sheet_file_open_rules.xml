@@ -25,113 +25,62 @@
             android:layout_marginTop="4dp"
             android:text="@string/file_open_rules_description"
             android:textColor="?attr/textColorSecondary"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
-        <!-- Quick presets -->
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="@string/file_rule_quick_presets"
-            android:textColor="?attr/textColorSecondary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.chip.ChipGroup
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:chipSpacingHorizontal="6dp"
-            app:chipSpacingVertical="4dp">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_preset_pdf_ext"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/file_rule_preset_pdf_ext" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_preset_img_int"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/file_rule_preset_img_int" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_preset_office_ext"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/file_rule_preset_office_ext" />
-        </com.google.android.material.chip.ChipGroup>
-
-        <!-- Add custom rule form -->
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/PasswordInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/file_rule_enter_ext_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/input_extensions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textNoSuggestions"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <RadioGroup
-            android:id="@+id/radio_group_rule_action"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <RadioButton
-                android:id="@+id/radio_rule_external"
+            <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:checked="true"
-                android:text="@string/file_rule_action_external"
-                android:textSize="12sp" />
+                android:hint="@string/file_rule_enter_ext_hint">
 
-            <RadioButton
-                android:id="@+id/radio_rule_internal"
-                android:layout_width="0dp"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input_extensions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="textNoSuggestions"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_add_rule"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/file_rule_action_internal"
-                android:textSize="12sp" />
-        </RadioGroup>
+                android:layout_marginStart="8dp"
+                android:text="@string/file_rule_add_button"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_add_rule"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/file_rule_add_button"
-            app:cornerRadius="14dp" />
-
-        <!-- Active rules list -->
         <TextView
-            android:id="@+id/text_no_rules"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingVertical="18dp"
-            android:text="@string/file_open_rules_empty_list"
+            android:layout_marginTop="16dp"
+            android:text="@string/file_rule_formats_title"
             android:textColor="?attr/textColorSecondary"
-            android:textSize="13sp" />
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/file_rule_tap_hint"
+            android:textColor="?attr/textColorSecondary"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/rules_list_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="vertical" />
 
         <com.google.android.material.button.MaterialButton

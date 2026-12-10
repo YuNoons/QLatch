@@ -58,7 +58,7 @@ object UpdateManager {
     fun maybeAutoCheck(activity: BaseActivity) {
         if (!UpdateConfig.isConfigured()) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
-        if (!prefs.getBoolean(UpdateConfig.PREF_AUTO_CHECK, true)) return
+        if (!prefs.getBoolean(UpdateConfig.PREF_AUTO_CHECK, false)) return
         val lastCheck = prefs.getLong(UpdateConfig.PREF_LAST_CHECK, 0L)
         if (System.currentTimeMillis() - lastCheck < UpdateConfig.AUTO_CHECK_INTERVAL_MS) return
         checkForUpdates(activity, manual = false)
