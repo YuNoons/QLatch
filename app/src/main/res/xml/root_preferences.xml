@@ -166,4 +166,10 @@
 
     </PreferenceCategory>
 
+    <Preference
+        android:key="app_version"
+        android:title="@string/settings_version_title"
+        android:persistent="false"
+        android:selectable="false"/>
+
 </PreferenceScreen>

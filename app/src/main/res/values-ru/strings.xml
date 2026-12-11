@@ -269,6 +269,8 @@
     <string name="export_method">Метод экспорта</string>
     <string name="export_method_summary">Метод экспорта файлов. Используется для обмена, открытия во внешнем приложении и доступа к открытым файлам.</string>
     <string name="debug">Отладка</string>
+    <string name="settings_version_title">Версия приложения</string>
+    <string name="settings_version_summary">QLatch %1$s</string>
     <string name="logcat">Журнал</string>
     <string name="logcat_summary">Просмотр журнала QLatch</string>
     <string name="logcat_title">Журнал logcat QLatch</string>
