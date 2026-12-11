@@ -233,6 +233,7 @@
     <string name="gocryptfs_disabled">Поддержка Gocryptfs отключена</string>
     <string name="cryfs_disabled">Поддержка CryFS отключена</string>
     <string name="file_op_delete_msg">Удаление файлов…</string>
+    <string name="volume_content_delete_incomplete">Файлы тома удалены не полностью. Том убран из списка, но часть файлов могла остаться на диске.</string>
     <string name="volume_type_read_only">(%s, только чтение)</string>
     <string name="volume_type_inaccessible">(%s, недоступен)</string>
     <string name="io_error">Ошибка ввода/вывода.</string>

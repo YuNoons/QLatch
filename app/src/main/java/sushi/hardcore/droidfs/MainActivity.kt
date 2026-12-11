@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
@@ -142,6 +143,13 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         FileOperationService.bind(this) {
             fileOperationService = it
         }
+    }
+
+    override fun onDestroy() {
+        if (::volumeAdapter.isInitialized) {
+            volumeAdapter.destroy()
+        }
+        super.onDestroy()
     }
 
     /**
@@ -325,8 +333,12 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
     }
 
     private fun removeVolume(volume: VolumeData) {
+        val wasDefault = volume.name == volumeOpener.defaultVolumeName
         volumeManager.getVolumeId(volume)?.let { volumeManager.closeVolume(it) }
         volumeDatabase.removeVolume(volume)
+        if (wasDefault) {
+            unsetDefaultVolume()
+        }
     }
 
     private fun deleteHiddenVolumeAsync(
@@ -335,14 +347,28 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         nextApplyToAll: Boolean?,
     ) {
         val volume = volumes[index]
+        val wasDefault = volume.name == volumeOpener.defaultVolumeName
         volumeManager.getVolumeId(volume)?.let { volumeManager.closeVolume(it) }
         val dir = File(volume.getFullPath(filesDir.path))
         object : LoadingTask<Boolean>(this, R.string.file_op_delete_msg) {
             override suspend fun doTask(): Boolean {
                 return PathUtils.recursiveRemoveDirectory(dir)
             }
-        }.startTask(lifecycleScope) {
+        }.startTask(lifecycleScope) { deleted ->
+            if (!deleted) {
+                Log.w("MainActivity", "Incomplete deletion of hidden volume: ${volume.name}")
+                Toast.makeText(
+                    this,
+                    R.string.volume_content_delete_incomplete,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            // Remove the list entry after the deletion attempt, even if some
+            // files could not be deleted, so the warning is actionable.
             volumeDatabase.removeVolume(volume)
+            if (wasDefault) {
+                unsetDefaultVolume()
+            }
             removeVolumes(volumes, index + 1, nextApplyToAll)
         }
     }

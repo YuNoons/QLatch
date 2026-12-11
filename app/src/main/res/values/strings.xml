@@ -240,6 +240,7 @@
     <string name="gocryptfs_disabled">Gocryptfs support has been disabled</string>
     <string name="cryfs_disabled">CryFS support has been disabled</string>
     <string name="file_op_delete_msg">Deleting files…</string>
+    <string name="volume_content_delete_incomplete">Volume files were not fully deleted. The volume was removed from the list, but some files may remain on disk.</string>
     <string name="volume_type">(%s)</string>
     <string name="volume_type_read_only">(%s, read-only)</string>
     <string name="volume_type_inaccessible">(%s, inaccessible)</string>

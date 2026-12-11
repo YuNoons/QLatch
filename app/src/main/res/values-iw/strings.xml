@@ -227,6 +227,7 @@
     <string name="gocryptfs_disabled">תמיכת Gocryptfs הושבתה</string>
     <string name="cryfs_disabled">תמיכת CryFS הושבתה</string>
     <string name="file_op_delete_msg">מוחק קבצים…</string>
+    <string name="volume_content_delete_incomplete">קבצי הכרך לא נמחקו לחלוטין. הכרך הוסר מהרשימה, אך ייתכן שקבצים נשארו בדיסק.</string>
     <string name="volume_type">(%s)</string>
     <string name="volume_type_read_only">(%s, קריאה בלבד)</string>
     <string name="volume_type_inaccessible">(%s, לא נגיש)</string>
