@@ -31,21 +31,27 @@ class VolumeAdapter(
     private val inflater: LayoutInflater = LayoutInflater.from(context)
     lateinit var volumes: List<VolumeData>
 
+    private val volumeObserver = object : VolumeManager.Observer {
+        override fun onVolumeStateChanged(volume: VolumeData) {
+            val idx = volumes.indexOf(volume)
+            if (idx >= 0) {
+                notifyItemChanged(idx)
+            }
+        }
+
+        @SuppressLint("NotifyDataSetChanged")
+        override fun onAllVolumesClosed() {
+            notifyDataSetChanged()
+        }
+    }
+
     init {
         reloadVolumes()
-        volumeManager.observe(object : VolumeManager.Observer {
-            override fun onVolumeStateChanged(volume: VolumeData) {
-                val idx = volumes.indexOf(volume)
-                if (idx >= 0) {
-                    notifyItemChanged(idx)
-                }
-            }
+        volumeManager.observe(volumeObserver)
+    }
 
-            @SuppressLint("NotifyDataSetChanged")
-            override fun onAllVolumesClosed() {
-                notifyDataSetChanged()
-            }
-        })
+    fun destroy() {
+        volumeManager.unobserve(volumeObserver)
     }
 
     interface Listener {

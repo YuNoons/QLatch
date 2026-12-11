@@ -21,6 +21,8 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
 
     @Synchronized
     fun insert(volume: EncryptedVolume, data: VolumeData): Int {
+        // A stale session for the same VolumeData must not stay open invisibly.
+        volumesData[data]?.let { previousId -> closeVolume(previousId) }
         volumes[id] = VolumeResources(volume, context)
         volumesData[data] = id
         observers.forEach { it.onVolumeStateChanged(data) }

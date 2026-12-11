@@ -227,6 +227,21 @@ class SelectVolumeFragment : PickTargetFragment() {
                         with(activity as AddVolumeActivity) {
                             openVolume(volumeData, true)
                         }
+                    } else {
+                        val existing = volumeDatabase.getVolumes().firstOrNull { savedVolume ->
+                            savedVolume.isHidden && savedVolume.name == dir.name
+                        }
+                        if (existing != null) {
+                            with(activity as AddVolumeActivity) {
+                                openVolume(existing, true)
+                            }
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                R.string.volume_save_error,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
             }

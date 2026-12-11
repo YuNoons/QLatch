@@ -16,7 +16,6 @@ import sushi.hardcore.droidfs.VolumeData
 import sushi.hardcore.droidfs.VolumeDatabase
 import sushi.hardcore.droidfs.databinding.FragmentHiddenVolumeBinding
 import sushi.hardcore.droidfs.util.Compat
-import sushi.hardcore.droidfs.util.PathUtils
 import java.io.File
 
 /**
@@ -71,11 +70,21 @@ class HiddenVolumeFragment : Fragment() {
         updateUi()
     }
 
+    private fun currentName(): String = binding.editVolumeName.text.toString().trim()
+
+    private fun isInvalidName(name: String): Boolean {
+        return name.isEmpty() ||
+            name == "." ||
+            name == ".." ||
+            name.contains('/') ||
+            name.contains('\\')
+    }
+
     private fun updateUi() {
-        val name = binding.editVolumeName.text.toString()
+        val name = currentName()
         var warning: String? = null
-        if (name.contains(PathUtils.SEPARATOR)) {
-            warning = getString(R.string.error_slash_in_name)
+        if (name.isNotEmpty() && isInvalidName(name)) {
+            warning = getString(R.string.invalid_volume_name)
         } else if (name.isNotEmpty()) {
             val volumePath = VolumeData.getHiddenVolumeFullPath(filesDir, name)
             if (volumeDatabase.isVolumeSaved(name, true)) {
@@ -92,9 +101,9 @@ class HiddenVolumeFragment : Fragment() {
     }
 
     private fun onCreateClicked() {
-        val name = binding.editVolumeName.text.toString()
-        if (name.contains(PathUtils.SEPARATOR)) {
-            Toast.makeText(requireContext(), R.string.error_slash_in_name, Toast.LENGTH_SHORT).show()
+        val name = currentName()
+        if (isInvalidName(name)) {
+            Toast.makeText(requireContext(), R.string.invalid_volume_name, Toast.LENGTH_SHORT).show()
             return
         }
         val volumePath = VolumeData.getHiddenVolumeFullPath(filesDir, name)

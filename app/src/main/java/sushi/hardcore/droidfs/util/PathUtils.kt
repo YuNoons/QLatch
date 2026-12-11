@@ -39,11 +39,15 @@ object PathUtils {
     fun pathJoin(vararg strings: String): String {
         val result = StringBuilder()
         for (element in strings) {
-            if (element.isNotEmpty()) {
-                if (!element.startsWith(SEPARATOR) && result.last() != SEPARATOR) {
-                    result.append(SEPARATOR)
-                }
+            if (element.isEmpty()) continue
+            if (result.isEmpty()) {
                 result.append(element)
+            } else if (result.last() == SEPARATOR) {
+                result.append(element.trimStart(SEPARATOR))
+            } else if (element.startsWith(SEPARATOR)) {
+                result.append(element)
+            } else {
+                result.append(SEPARATOR).append(element)
             }
         }
         return result.toString()
@@ -101,7 +105,10 @@ object PathUtils {
         if (uri.scheme == "content") {
             context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    result = cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME))
+                    val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (columnIndex >= 0) {
+                        result = cursor.getString(columnIndex)
+                    }
                 }
             }
         }
@@ -122,7 +129,9 @@ object PathUtils {
         if (size <= 0) {
             return "0 B"
         }
-        val digitGroups = (log10(size.toDouble()) / log10(1000.0)).toInt()
+        val digitGroups = (log10(size.toDouble()) / log10(1000.0))
+            .toInt()
+            .coerceIn(0, units.lastIndex)
         return DecimalFormat("#,##0.#").format(size / 1000.0.pow(digitGroups.toDouble())
         ) + " " + units[digitGroups]
     }
@@ -135,8 +144,11 @@ object PathUtils {
         val externalPaths: MutableList<String> = ArrayList()
         ContextCompat.getExternalFilesDirs(context, null).forEach {
             if (Environment.isExternalStorageRemovable(it)) {
-                val rootPath = it.path.substring(0, it.path.indexOf(getPackageDataFolder(context)+"files"))
-                externalPaths.add(rootPath)
+                val filesMarker = getPackageDataFolder(context) + "files"
+                val markerIndex = it.path.indexOf(filesMarker)
+                if (markerIndex >= 0) {
+                    externalPaths.add(it.path.substring(0, markerIndex))
+                }
             }
         }
         return externalPaths

@@ -499,6 +499,9 @@ open class BaseExplorerActivity : BaseActivity(), ExplorerElementAdapter.Listene
             if (mapFolders) {
                 withContext(Dispatchers.IO) {
                     for (element in loaded) {
+                        if (element.isParentFolder) {
+                            continue
+                        }
                         if (element.isDirectory) {
                             recursiveSetSize(element)
                         }

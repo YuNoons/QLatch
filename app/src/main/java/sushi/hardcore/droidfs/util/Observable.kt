@@ -9,6 +9,10 @@ abstract class Observable<T> {
     fun observe(observer: T) {
         observers.add(observer)
     }
+
+    fun unobserve(observer: T) {
+        observers.remove(observer)
+    }
 }
 
 fun Activity.finishOnClose(encryptedVolume: EncryptedVolume) {
