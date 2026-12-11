@@ -3,8 +3,10 @@ package sushi.hardcore.droidfs
 import android.annotation.SuppressLint
 import android.os.Build
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -111,9 +113,11 @@ class VolumeOpener(
     }
 
     private fun onPasswordSubmitted(volume: VolumeData, isVolumeSaved: Boolean, callbacks: VolumeOpenerCallbacks) {
-        if (dialogBinding!!.checkboxDefaultOpen.isChecked xor (defaultVolumeName == volume.name)) {
+        val binding = dialogBinding ?: return
+        dialogBinding = null
+        if (binding.checkboxDefaultOpen.isChecked xor (defaultVolumeName == volume.name)) {
             with (sharedPrefs.edit()) {
-                defaultVolumeName = if (dialogBinding!!.checkboxDefaultOpen.isChecked) {
+                defaultVolumeName = if (binding.checkboxDefaultOpen.isChecked) {
                     putString(DEFAULT_VOLUME_KEY, volume.name)
                     volume.name
                 } else {
@@ -123,9 +127,9 @@ class VolumeOpener(
                 apply()
             }
         }
-        val password = UIUtils.encodeEditTextContent(dialogBinding!!.editPassword)
-        val savePasswordHash = dialogBinding!!.checkboxSavePassword.isChecked
-        dialogBinding = null
+        val password = UIUtils.encodeEditTextContent(binding.editPassword)
+        binding.editPassword.text?.clear()
+        val savePasswordHash = binding.checkboxSavePassword.isChecked
         // openVolumeWithPassword is responsible for wiping the password
         openVolumeWithPassword(
             volume,
@@ -137,34 +141,49 @@ class VolumeOpener(
     }
 
     private fun askForPassword(volume: VolumeData, isVolumeSaved: Boolean, callbacks: VolumeOpenerCallbacks, savePasswordHash: Boolean = false) {
-        dialogBinding = DialogOpenVolumeBinding.inflate(activity.layoutInflater)
+        val binding = DialogOpenVolumeBinding.inflate(activity.layoutInflater)
+        dialogBinding = binding
         if (isVolumeSaved) {
             if (!sharedPrefs.getBoolean("usf_fingerprint", false) || fingerprintProtector == null || volume.encryptedHash != null) {
-                dialogBinding!!.checkboxSavePassword.visibility = View.GONE
+                binding.checkboxSavePassword.visibility = View.GONE
             } else {
-                dialogBinding!!.checkboxSavePassword.isChecked = savePasswordHash
+                binding.checkboxSavePassword.isChecked = savePasswordHash
             }
-            dialogBinding!!.checkboxDefaultOpen.isChecked = defaultVolumeName == volume.name
+            binding.checkboxDefaultOpen.isChecked = defaultVolumeName == volume.name
         } else {
-            dialogBinding!!.checkboxSavePassword.visibility = View.GONE
-            dialogBinding!!.checkboxDefaultOpen.visibility = View.GONE
+            binding.checkboxSavePassword.visibility = View.GONE
+            binding.checkboxDefaultOpen.visibility = View.GONE
         }
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(activity.getString(R.string.open_dialog_title, volume.shortName))
-            .setView(dialogBinding!!.root)
+            .setView(binding.root)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.open) { _, _ ->
                 onPasswordSubmitted(volume, isVolumeSaved, callbacks)
             }
             .create()
-        dialogBinding!!.editPassword.apply {
-            setOnEditorActionListener { _, _, _ ->
-                dialog.dismiss()
+        binding.editPassword.apply {
+            setOnEditorActionListener { _, actionId, event ->
+                val done = actionId == EditorInfo.IME_ACTION_DONE ||
+                    actionId == EditorInfo.IME_ACTION_GO ||
+                    actionId == EditorInfo.IME_ACTION_SEND ||
+                    (event?.action == KeyEvent.ACTION_DOWN &&
+                        event.keyCode == KeyEvent.KEYCODE_ENTER)
+                if (!done) {
+                    return@setOnEditorActionListener false
+                }
                 onPasswordSubmitted(volume, isVolumeSaved, callbacks)
+                dialog.dismiss()
                 true
             }
             if (sharedPrefs.getBoolean(Constants.PIN_PASSWORDS_KEY, false)) {
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            }
+        }
+        dialog.setOnDismissListener {
+            if (dialogBinding === binding) {
+                binding.editPassword.text?.clear()
+                dialogBinding = null
             }
         }
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
@@ -179,9 +198,11 @@ class VolumeOpener(
         }
         object : LoadingTask<EncryptedVolume.InitResult>(activity, R.string.loading_msg_open) {
             override suspend fun doTask(): EncryptedVolume.InitResult {
-                val result = EncryptedVolume.init(volume, activity.filesDir.path, password, null, returnedHash)
-                Arrays.fill(password, 0)
-                return result
+                return try {
+                    EncryptedVolume.init(volume, activity.filesDir.path, password, null, returnedHash)
+                } finally {
+                    Arrays.fill(password, 0)
+                }
             }
         }.startTask(activity.lifecycleScope) { result ->
             val encryptedVolume = result.volume
@@ -196,29 +217,42 @@ class VolumeOpener(
                     }
                     .show()
             } else {
-                val fingerprintProtector = fingerprintProtector
-                @SuppressLint("NewApi") // fingerprintProtector is non-null only when SDK_INT >= 23
-                if (savePasswordHash && returnedHash != null && fingerprintProtector != null) {
-                    fingerprintProtector.listener = object : FingerprintProtector.Listener {
+                val hashBytes = returnedHash?.value
+                val protector = fingerprintProtector
+                @SuppressLint("NewApi") // protector is non-null only when SDK_INT >= 23
+                if (savePasswordHash && hashBytes != null && protector != null) {
+                    var isVolumeHandedOver = false
+                    fun handOverOpenedVolume() {
+                        if (isVolumeHandedOver) return
+                        isVolumeHandedOver = true
+                        Arrays.fill(hashBytes, 0)
+                        callbacks.onVolumeOpened(volumeManager.insert(encryptedVolume, volume))
+                    }
+                    protector.listener = object : FingerprintProtector.Listener {
                         override fun onHashStorageReset() {
                             callbacks.onHashStorageReset()
+                            handOverOpenedVolume()
                         }
                         override fun onPasswordHashDecrypted(hash: ByteArray) {}
                         override fun onPasswordHashSaved() {
-                            Arrays.fill(returnedHash.value!!, 0)
-                            callbacks.onVolumeOpened(volumeManager.insert(encryptedVolume, volume))
+                            handOverOpenedVolume()
                         }
-                        private var isClosed = false
                         override fun onFailed(pending: Boolean) {
-                            if (!isClosed) {
-                                encryptedVolume.closeVolume()
-                                isClosed = true
+                            // pending=true means a KeyStore dialog is still open.
+                            // Never close the already opened volume while waiting.
+                            if (!pending) {
+                                Toast.makeText(
+                                    activity,
+                                    R.string.biometric_save_cancelled,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                handOverOpenedVolume()
                             }
-                            Arrays.fill(returnedHash.value!!, 0)
                         }
                     }
-                    fingerprintProtector.savePasswordHash(volume, returnedHash.value!!)
+                    protector.savePasswordHash(volume, hashBytes)
                 } else {
+                    hashBytes?.let { Arrays.fill(it, 0) }
                     callbacks.onVolumeOpened(volumeManager.insert(encryptedVolume, volume))
                 }
             }

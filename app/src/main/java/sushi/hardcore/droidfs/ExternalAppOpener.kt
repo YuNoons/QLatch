@@ -208,8 +208,9 @@ object ExternalAppOpener {
                     Pair(null, R.string.export_failed_export)
                 }
             }
-        }.startTask(activity.lifecycleScope) { (intent, error) ->
-            app.isExporting = false
+        }.startTask(
+            scope = activity.lifecycleScope,
+            onDone = { (intent, error) ->
             if (intent == null) {
                 if (error == R.string.open_with_app_missing) {
                     showOpenError(activity, R.string.open_with_app_missing)
@@ -231,7 +232,9 @@ object ExternalAppOpener {
                     showOpenError(activity, R.string.open_with_app_missing)
                 }
             }
-        }
+            },
+            onFinally = { app.isExporting = false },
+        )
     }
 
     private data class SiblingSelection(
@@ -283,6 +286,7 @@ object ExternalAppOpener {
     }
 
     private fun showOpenError(activity: BaseActivity, errorResId: Int) {
+        if (activity.isFinishing || activity.isDestroyed) return
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.error)
             .setMessage(errorResId)
@@ -291,6 +295,7 @@ object ExternalAppOpener {
     }
 
     private fun showError(activity: BaseActivity, errorResId: Int) {
+        if (activity.isFinishing || activity.isDestroyed) return
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.error)
             .setMessage(

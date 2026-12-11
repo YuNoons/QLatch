@@ -336,16 +336,21 @@ class TemporaryFileProvider : ContentProvider() {
     }
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        var cachedFile: EncryptedFileProvider.ExportedFile? = null
         val removed = synchronized(stateLock) {
             if (pinnedUri == uri) pinnedUri = null
-            lruCache.remove(uri)
-            entries.remove(uri)
+            val wasCached = lruCache.remove(uri) != null
+            val entry = entries.remove(uri)
+            if (entry != null) {
+                if (wasCached) {
+                    cachedBytes = (cachedBytes - entry.size.coerceAtLeast(0L)).coerceAtLeast(0L)
+                }
+                cachedFile = entry.cachedFile
+                entry.cachedFile = null
+            }
+            entry
         } ?: return 0
-        removed.cachedFile?.let { file ->
-            removed.cachedFile = null
-            cachedBytes = (cachedBytes - removed.size.coerceAtLeast(0L)).coerceAtLeast(0L)
-            freeAsync(listOf(file))
-        }
+        cachedFile?.let { file -> freeAsync(listOf(file)) }
         return 1
     }
 
@@ -413,17 +418,21 @@ class TemporaryFileProvider : ContentProvider() {
         val toFree = mutableListOf<EncryptedFileProvider.ExportedFile>()
         val urisToRevoke = mutableListOf<Uri>()
         synchronized(stateLock) {
-            pinnedUri = null
             val matching = entries.entries
                 .filter { it.value.volumeId == volumeId }
                 .toList()
             for ((uri, entry) in matching) {
                 entries.remove(uri)
-                lruCache.remove(uri)
+                val wasCached = lruCache.remove(uri) != null
+                if (pinnedUri == uri) {
+                    pinnedUri = null
+                }
                 urisToRevoke.add(uri)
                 entry.cachedFile?.let { file ->
                     entry.cachedFile = null
-                    cachedBytes = (cachedBytes - entry.size.coerceAtLeast(0L)).coerceAtLeast(0L)
+                    if (wasCached) {
+                        cachedBytes = (cachedBytes - entry.size.coerceAtLeast(0L)).coerceAtLeast(0L)
+                    }
                     toFree.add(file)
                 }
             }

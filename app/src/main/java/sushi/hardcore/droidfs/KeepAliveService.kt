@@ -87,37 +87,47 @@ class KeepAliveService: Service() {
 
     override fun onBind(intent: Intent?) = null
 
-    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
-        if (intent.action == ACTION_START) {
-            val notificationDetails = IntentCompat.getParcelableExtra(intent, "notification", NotificationDetails::class.java)!!
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                notificationManager.createNotificationChannel(
-                    NotificationChannel(
-                        NOTIFICATION_CHANNEL_ID,
-                        notificationDetails.channel,
-                        NotificationManager.IMPORTANCE_LOW
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_START) {
+            val notificationDetails = IntentCompat.getParcelableExtra(
+                intent,
+                "notification",
+                NotificationDetails::class.java,
+            )
+            if (notificationDetails != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    notificationManager.createNotificationChannel(
+                        NotificationChannel(
+                            NOTIFICATION_CHANNEL_ID,
+                            notificationDetails.channel,
+                            NotificationManager.IMPORTANCE_LOW
+                        )
                     )
-                )
+                }
+                notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(notificationDetails.title)
+                    .setContentText(notificationDetails.text)
+                    .addAction(NotificationCompat.Action(
+                        notificationDetails.action.icon,
+                        notificationDetails.action.title,
+                        PendingIntent.getBroadcast(
+                            this,
+                            0,
+                            Intent(this, NotificationBroadcastReceiver::class.java).apply {
+                                action = notificationDetails.action.action
+                            },
+                            PendingIntent.FLAG_IMMUTABLE
+                        )
+                    ))
+                    .build()
             }
-            notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(notificationDetails.title)
-                .setContentText(notificationDetails.text)
-                .addAction(NotificationCompat.Action(
-                    notificationDetails.action.icon,
-                    notificationDetails.action.title,
-                    PendingIntent.getBroadcast(
-                        this,
-                        0,
-                        Intent(this, NotificationBroadcastReceiver::class.java).apply {
-                            action = notificationDetails.action.action
-                        },
-                        PendingIntent.FLAG_IMMUTABLE
-                    )
-                ))
-                .build()
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification!!, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val activeNotification = notification ?: run {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, activeNotification, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC // is there a better use case flag?
         } else {
             0

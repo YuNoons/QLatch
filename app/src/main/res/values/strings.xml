@@ -15,6 +15,8 @@
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="enter_folder_name">Folder Name:</string>
+    <string name="unexpected_error_msg">Unexpected error: %1$s</string>
+    <string name="biometric_save_cancelled">Biometric saving cancelled. The volume is open.</string>
     <string name="error">Error</string>
     <string name="error_filename_empty">Please enter a name</string>
     <string name="error_mkdir">Folder creation failed.</string>

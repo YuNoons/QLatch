@@ -136,44 +136,67 @@ abstract class EncryptedVolume: Observable<EncryptedVolume.Observer>() {
     }
 
     fun exportFile(fileHandle: Long, os: OutputStream): Boolean {
-        var offset: Long = 0
-        val ioBuffer = ByteArray(Constants.IO_BUFF_SIZE)
-        var length: Int
-        while (read(fileHandle, offset, ioBuffer, 0, ioBuffer.size.toLong()).also { length = it } > 0) {
-            os.write(ioBuffer, 0, length)
-            offset += length.toLong()
-        }
-        os.close()
-        return true
-    }
-
-    fun exportFile(src_path: String, os: OutputStream): Boolean {
         var success = false
-        val srcfileHandle = open(src_path, OsConstants.O_RDONLY)
-        if (srcfileHandle != -1L) {
-            success = exportFile(srcfileHandle, os)
-            closeFile(srcfileHandle)
+        try {
+            var offset: Long = 0
+            val ioBuffer = ByteArray(Constants.IO_BUFF_SIZE)
+            var length: Int
+            while (read(fileHandle, offset, ioBuffer, 0, ioBuffer.size.toLong())
+                    .also { length = it } > 0
+            ) {
+                os.write(ioBuffer, 0, length)
+                offset += length.toLong()
+            }
+            success = true
+        } catch (_: Exception) {
+            success = false
+        } finally {
+            runCatching { os.close() }
         }
         return success
     }
 
+    fun exportFile(src_path: String, os: OutputStream): Boolean {
+        val srcfileHandle = open(src_path, OsConstants.O_RDONLY)
+        if (srcfileHandle == -1L) {
+            runCatching { os.close() }
+            return false
+        }
+        return try {
+            exportFile(srcfileHandle, os)
+        } finally {
+            closeFile(srcfileHandle)
+        }
+    }
+
     fun exportFile(src_path: String, dst_path: String): Boolean {
-        return exportFile(src_path, FileOutputStream(dst_path))
+        return try {
+            FileOutputStream(dst_path).use { os -> exportFile(src_path, os) }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun exportFile(context: Context, src_path: String, output_path: Uri): Boolean {
-        val os = context.contentResolver.openOutputStream(output_path)
-        if (os != null) {
-            return exportFile(src_path, os)
+        val os = context.contentResolver.openOutputStream(output_path) ?: return false
+        return try {
+            exportFile(src_path, os)
+        } catch (_: Exception) {
+            runCatching { os.close() }
+            false
         }
-        return false
     }
 
     fun importFile(inputStream: InputStream, dst_path: String): Boolean {
         val dstfileHandle = overwrite(dst_path)
-        if (dstfileHandle != -1L) {
-            var success = true
-            var offset: Long = 0
+        if (dstfileHandle == -1L) {
+            runCatching { inputStream.close() }
+            return false
+        }
+        var success = false
+        var offset: Long = 0
+        return try {
+            success = true
             val ioBuffer = ByteArray(Constants.IO_BUFF_SIZE)
             var length: Long
             while (inputStream.read(ioBuffer).also { length = it.toLong() } > 0) {
@@ -185,12 +208,14 @@ abstract class EncryptedVolume: Observable<EncryptedVolume.Observer>() {
                     break
                 }
             }
-            truncate(dstfileHandle, offset)
-            closeFile(dstfileHandle)
-            inputStream.close()
-            return success
+            success
+        } catch (_: Exception) {
+            false
+        } finally {
+            runCatching { truncate(dstfileHandle, offset) }
+            runCatching { closeFile(dstfileHandle) }
+            runCatching { inputStream.close() }
         }
-        return false
     }
 
     fun importFile(context: Context, src_uri: Uri, dst_path: String): Boolean {

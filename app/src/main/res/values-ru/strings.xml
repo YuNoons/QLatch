@@ -13,6 +13,8 @@
     <string name="ask_lock_volume">Заблокировать том?</string>
     <string name="cancel">Отмена</string>
     <string name="enter_folder_name">Имя папки:</string>
+    <string name="unexpected_error_msg">Неожиданная ошибка: %1$s</string>
+    <string name="biometric_save_cancelled">Сохранение биометрии отменено. Том открыт.</string>
     <string name="error">Ошибка</string>
     <string name="error_filename_empty">Пожалуйста, введите имя</string>
     <string name="error_mkdir">Невозможно создать папку.</string>

@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -16,6 +17,7 @@ import sushi.hardcore.droidfs.util.AndroidUtils
 
 class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     companion object {
+        private const val TAG = "VolumeManagerApp"
         const val ACTION_CLOSE_ALL_VOLUMES = "close_all"
     }
 
@@ -54,6 +56,8 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     @Volatile
     private var externalAppWentBackground = false
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var pendingScreenOffLock = false
     private val externalLaunchResetRunnable = Runnable {
         if (isStartingExternalApp && !externalAppWentBackground) {
             isStartingExternalApp = false
@@ -112,32 +116,56 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
      */
     private var volumeOperationCount = 0
     val isVolumeOperationInProgress: Boolean
-        get() = volumeOperationCount > 0
+        get() = synchronized(this) { volumeOperationCount > 0 }
 
     fun beginVolumeOperation() {
-        volumeOperationCount++
+        synchronized(this) {
+            volumeOperationCount++
+        }
     }
 
     fun endVolumeOperation() {
-        if (volumeOperationCount > 0) {
-            volumeOperationCount--
+        val shouldApply = synchronized(this) {
+            if (volumeOperationCount > 0) {
+                volumeOperationCount--
+            }
+            volumeOperationCount == 0
         }
-        if (volumeOperationCount == 0 && !isAppInForeground) {
-            // The operation finished while the app was in background: apply the
-            // auto-lock rules that were postponed because of it.
-            if (!usfBackground) {
+        if (!shouldApply) return
+
+        val applyLock = Runnable {
+            if (isVolumeOperationInProgress) return@Runnable
+            if (pendingScreenOffLock) {
+                pendingScreenOffLock = false
+                cancelExternalAppLaunch()
                 volumeManager.closeAll()
-            }
-            if (!usfBackground || !isExporting) {
                 TemporaryFileProvider.wipeIfInitialized()
+                updateServicesStates()
+            } else if (!isAppInForeground) {
+                // The operation finished while the app was in background: apply the
+                // auto-lock rules that were postponed because of it.
+                if (!usfBackground) {
+                    volumeManager.closeAll()
+                }
+                if (!usfBackground || !isExporting) {
+                    TemporaryFileProvider.wipeIfInitialized()
+                }
+                updateServicesStates()
             }
-            updateServicesStates()
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            applyLock.run()
+        } else {
+            mainHandler.post(applyLock)
         }
     }
     private val screenLockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && (lockOnScreenLock || !usfBackground)) {
-                if (!isVolumeOperationInProgress) {
+                if (isVolumeOperationInProgress) {
+                    // Do not lose the lock request while a long import is running.
+                    pendingScreenOffLock = true
+                } else {
                     cancelExternalAppLaunch()
                     volumeManager.closeAll()
                     TemporaryFileProvider.wipeIfInitialized()
@@ -153,7 +181,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
 
             override fun onAllVolumesClosed() {
                 stopKeepAliveService()
-                // closingService should not be running when this callback is triggered
+                stopService(closingServiceIntent)
             }
         })
     }
@@ -175,12 +203,20 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
             if (usfKeepOpen) {
                 stopService(closingServiceIntent)
                 if (!AndroidUtils.isServiceRunning(this@VolumeManagerApp, KeepAliveService::class.java)) {
-                    ContextCompat.startForegroundService(this, keepAliveServiceStartIntent)
+                    try {
+                        ContextCompat.startForegroundService(this, keepAliveServiceStartIntent)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not start KeepAliveService", e)
+                    }
                 }
             } else {
                 stopKeepAliveService()
                 if (!AndroidUtils.isServiceRunning(this@VolumeManagerApp, ClosingService::class.java)) {
-                    startService(closingServiceIntent)
+                    try {
+                        startService(closingServiceIntent)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not start ClosingService", e)
+                    }
                 }
             }
         } else {
@@ -195,6 +231,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
 
     override fun onResume(owner: LifecycleOwner) {
         isAppInForeground = true
+        pendingScreenOffLock = false
         if (externalAppWentBackground) {
             mainHandler.removeCallbacks(externalLaunchResetRunnable)
             isStartingExternalApp = false

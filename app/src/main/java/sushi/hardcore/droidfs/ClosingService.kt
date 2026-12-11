@@ -10,9 +10,9 @@ import android.content.Intent
  * Should only be running when usfBackground is enabled AND usfKeepOpen is disabled.
  */
 class ClosingService : Service() {
-    override fun onBind(intent: Intent) = null
+    override fun onBind(intent: Intent?) = null
 
-    override fun onTaskRemoved(rootIntent: Intent) {
+    override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         (application as VolumeManagerApp).volumeManager.closeAll()
         stopSelf()
