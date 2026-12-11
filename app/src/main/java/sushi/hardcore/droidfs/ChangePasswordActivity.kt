@@ -6,7 +6,9 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.MenuItem
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -33,7 +35,10 @@ class ChangePasswordActivity: BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        volume = IntentUtils.getParcelableExtra(intent, "volume")!!
+        volume = IntentUtils.getParcelableExtra(intent, "volume") ?: run {
+            finish()
+            return
+        }
         binding = ActivityChangePasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(findViewById(R.id.toolbar))
@@ -70,7 +75,15 @@ class ChangePasswordActivity: BaseActivity() {
                 binding.switchUseFingerprint.isChecked = false
             }
         }
-        binding.editPasswordConfirm.setOnEditorActionListener { _, _, _ ->
+        binding.editPasswordConfirm.setOnEditorActionListener { _, actionId, event ->
+            val done = actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_SEND ||
+                (event?.action == KeyEvent.ACTION_DOWN &&
+                    event.keyCode == KeyEvent.KEYCODE_ENTER)
+            if (!done) {
+                return@setOnEditorActionListener false
+            }
             changeVolumePassword()
             true
         }
@@ -117,7 +130,7 @@ class ChangePasswordActivity: BaseActivity() {
                                     Arrays.fill(newPassword, 0)
                                 }
                             }
-                            it.loadPasswordHash(volume.name, encryptedHash, iv)
+                            it.loadPasswordHash(volume.shortName, encryptedHash, iv)
                         }
                     }
                 }
@@ -174,29 +187,30 @@ class ChangePasswordActivity: BaseActivity() {
             }
         }.startTask(lifecycleScope) { success ->
             if (success) {
-                @SuppressLint("NewApi") // if fingerprintProtector is null checkboxSavePassword is hidden
-                if (binding.checkboxSavePassword.isChecked && returnedHash != null) {
-                    fingerprintProtector!!.let {
-                        it.listener = object : FingerprintProtector.Listener {
-                            override fun onHashStorageReset() {
-                                // retry
-                                it.savePasswordHash(volume, returnedHash.value!!)
-                            }
-                            override fun onPasswordHashDecrypted(hash: ByteArray) {}
-                            override fun onPasswordHashSaved() {
-                                Arrays.fill(returnedHash.value!!, 0)
+                val hashBytes = returnedHash?.value
+                val protector = fingerprintProtector
+                @SuppressLint("NewApi") // protector is non-null only when SDK_INT >= 23
+                if (binding.checkboxSavePassword.isChecked && hashBytes != null && protector != null) {
+                    protector.listener = object : FingerprintProtector.Listener {
+                        override fun onHashStorageReset() {
+                            // retry after the KeyStore was reset
+                            protector.savePasswordHash(volume, hashBytes)
+                        }
+                        override fun onPasswordHashDecrypted(hash: ByteArray) {}
+                        override fun onPasswordHashSaved() {
+                            Arrays.fill(hashBytes, 0)
+                            finish()
+                        }
+                        override fun onFailed(pending: Boolean) {
+                            if (!pending) {
+                                Arrays.fill(hashBytes, 0)
                                 finish()
                             }
-                            override fun onFailed(pending: Boolean) {
-                                if (!pending) {
-                                    Arrays.fill(returnedHash.value!!, 0)
-                                    finish()
-                                }
-                            }
                         }
-                        it.savePasswordHash(volume, returnedHash.value!!)
                     }
+                    protector.savePasswordHash(volume, hashBytes)
                 } else {
+                    hashBytes?.let { Arrays.fill(it, 0) }
                     finish()
                 }
             } else {

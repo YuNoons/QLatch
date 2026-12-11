@@ -45,6 +45,25 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
     private lateinit var volumeManager: VolumeManager
     private lateinit var volumeAdapter: VolumeAdapter
     private lateinit var volumeOpener: VolumeOpener
+    private val securityCardObserver = object : VolumeManager.Observer {
+        override fun onVolumeStateChanged(volume: VolumeData) {
+            refreshSecurityCard()
+        }
+
+        override fun onAllVolumesClosed() {
+            refreshSecurityCard()
+        }
+    }
+
+    private fun refreshSecurityCard() {
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            volumeAdapter.refresh()
+            updateEmptyState()
+            updateSecurityStatusCard()
+        }
+    }
+
     private var addVolume = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if ((explorerRouter.pickMode || explorerRouter.dropMode) && result.resultCode != AddVolumeActivity.RESULT_USER_BACK) {
             setResult(result.resultCode, result.data) // forward result
@@ -146,6 +165,7 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
     }
 
     override fun onDestroy() {
+        volumeManager.unobserve(securityCardObserver)
         if (::volumeAdapter.isInitialized) {
             volumeAdapter.destroy()
         }
@@ -232,7 +252,7 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         binding.btnLockAllVolumes.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             volumeManager.closeAll()
-            TemporaryFileProvider.instance.wipe()
+            TemporaryFileProvider.wipeIfInitialized()
             volumeAdapter.refresh()
             updateSecurityStatusCard()
             Toast.makeText(this, R.string.all_volumes_locked, Toast.LENGTH_SHORT).show()
@@ -295,7 +315,15 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
             updateSecurityStatusCard()
             // refresh this in case another instance of MainActivity changes its value
             volumeOpener.defaultVolumeName = sharedPrefs.getString(DEFAULT_VOLUME_KEY, null)
+            volumeManager.unobserve(securityCardObserver)
+            volumeManager.observe(securityCardObserver)
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        volumeManager.unobserve(securityCardObserver)
+        volumeOpener.wipeSensitive()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -768,8 +796,4 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
-        volumeOpener.wipeSensitive()
-    }
 }

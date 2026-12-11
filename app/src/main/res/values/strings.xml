@@ -15,6 +15,8 @@
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="enter_folder_name">Folder Name:</string>
+    <string name="unexpected_error_msg">Unexpected error: %1$s</string>
+    <string name="biometric_save_cancelled">Biometric saving cancelled. The volume is open.</string>
     <string name="error">Error</string>
     <string name="error_filename_empty">Please enter a name</string>
     <string name="error_mkdir">Folder creation failed.</string>
@@ -276,6 +278,8 @@
     <string name="export_method">Export method</string>
     <string name="export_method_summary">File export method. Used for sharing, external opening and accessing exposed files.</string>
     <string name="debug">Debug</string>
+    <string name="settings_version_title">Application version</string>
+    <string name="settings_version_summary">QLatch %1$s</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_summary">View the QLatch logcat</string>
     <string name="logcat_title">QLatch Logcat</string>

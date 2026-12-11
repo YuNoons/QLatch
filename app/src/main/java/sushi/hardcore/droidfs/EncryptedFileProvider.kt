@@ -70,6 +70,7 @@ class EncryptedFileProvider(context: Context) {
         companion object {
             fun create(path: String, tmpFilesDir: File, handler: Handler): ExportedDiskFile? {
                 val uuid = UUID.randomUUID().toString()
+                tmpFilesDir.mkdirs()
                 val file = File(tmpFilesDir, uuid)
                 return if (file.createNewFile()) {
                     ExportedDiskFile(path, file, handler)
@@ -157,7 +158,7 @@ class EncryptedFileProvider(context: Context) {
             ExportMethod.DISK -> diskFile
             ExportMethod.AUTO -> {
                 if (isMemFileSupported && size < memoryInfo.availMem * 0.8) {
-                    memFile
+                    memFile ?: diskFile
                 } else {
                     diskFile
                 }
@@ -240,10 +241,15 @@ class EncryptedFileProvider(context: Context) {
                 val pipe = ParcelFileDescriptor.createReliablePipe()
                 val input = FileInputStream(pipe[0].fileDescriptor)
                 volumeResources.scope.launch {
-                    if (import(input)) {
-                        file.invalidate()
+                    try {
+                        if (import(input)) {
+                            file.invalidate()
+                        }
+                        volumeResources.evictImageCache { it == file.path }
+                    } finally {
+                        runCatching { input.close() }
+                        runCatching { pipe[0].close() }
                     }
-                    volumeResources.evictImageCache { it == file.path }
                 }
                 Pair(pipe[1], Error.SUCCESS)
             } else { // read-write
@@ -252,13 +258,17 @@ class EncryptedFileProvider(context: Context) {
                     val fd = file.open(mode, false)
                     val clientFd = ParcelFileDescriptor.dup(fd.fileDescriptor)
                     Pair(ParcelFileDescriptor.wrap(clientFd, handler) { e ->
-                        if (e == null) {
-                            Os.lseek(fd.fileDescriptor, 0, OsConstants.SEEK_SET)
-                            import(FileInputStream(fd.fileDescriptor))
-                            if (furtive) {
-                                file.free()
+                        try {
+                            if (e == null) {
+                                Os.lseek(fd.fileDescriptor, 0, OsConstants.SEEK_SET)
+                                import(FileInputStream(fd.fileDescriptor))
+                                if (furtive) {
+                                    file.free()
+                                }
+                                volumeResources.evictImageCache { it == file.path }
                             }
-                            volumeResources.evictImageCache { it == file.path }
+                        } finally {
+                            runCatching { fd.close() }
                         }
                     }, Error.SUCCESS)
                 } else {

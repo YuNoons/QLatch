@@ -23,11 +23,12 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
     fun insert(volume: EncryptedVolume, data: VolumeData): Int {
         // A stale session for the same VolumeData must not stay open invisibly.
         volumesData[data]?.let { previousId -> closeVolume(previousId) }
-        volumes[id] = VolumeResources(volume, context)
-        volumesData[data] = id
+        val assignedId = id++
+        volumes[assignedId] = VolumeResources(volume, context)
+        volumesData[data] = assignedId
         observers.forEach { it.onVolumeStateChanged(data) }
         VolumeProvider.notifyRootsChanged(context)
-        return id++
+        return assignedId
     }
 
     fun isOpen(volume: VolumeData): Boolean {
@@ -55,7 +56,7 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
     }
 
     fun evictImageCache(volumeId: Int, shouldEvict: (String) -> Boolean) {
-        getVolumeResources(volumeId)!!.evictImageCache(shouldEvict)
+        getVolumeResources(volumeId)?.evictImageCache(shouldEvict)
     }
 
     fun listVolumes(): List<Pair<Int, VolumeData>> {
@@ -81,12 +82,13 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
     @Synchronized
     fun closeAll() {
         TemporaryFileProvider.wipeIfInitialized()
-        volumes.values.forEach {
+        val toClose = volumes.values.toList()
+        volumes.clear()
+        volumesData.clear()
+        toClose.forEach {
             it.destroy()
             it.volume.closeVolume()
         }
-        volumes.clear()
-        volumesData.clear()
         observers.forEach { it.onAllVolumesClosed() }
         VolumeProvider.notifyRootsChanged(context)
     }

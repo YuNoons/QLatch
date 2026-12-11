@@ -13,6 +13,8 @@
     <string name="ask_lock_volume">Заблокировать том?</string>
     <string name="cancel">Отмена</string>
     <string name="enter_folder_name">Имя папки:</string>
+    <string name="unexpected_error_msg">Неожиданная ошибка: %1$s</string>
+    <string name="biometric_save_cancelled">Сохранение биометрии отменено. Том открыт.</string>
     <string name="error">Ошибка</string>
     <string name="error_filename_empty">Пожалуйста, введите имя</string>
     <string name="error_mkdir">Невозможно создать папку.</string>
@@ -267,6 +269,8 @@
     <string name="export_method">Метод экспорта</string>
     <string name="export_method_summary">Метод экспорта файлов. Используется для обмена, открытия во внешнем приложении и доступа к открытым файлам.</string>
     <string name="debug">Отладка</string>
+    <string name="settings_version_title">Версия приложения</string>
+    <string name="settings_version_summary">QLatch %1$s</string>
     <string name="logcat">Журнал</string>
     <string name="logcat_summary">Просмотр журнала QLatch</string>
     <string name="logcat_title">Журнал logcat QLatch</string>

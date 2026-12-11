@@ -41,6 +41,7 @@ class FileShare(context: Context) {
                 ?: return Pair(null, R.string.export_failed_create)
             val result = exportFile(exportedFile, size, volumeId, contentType)
             contentType = if (result == null) {
+                exportedFile.free()
                 return Pair(null, R.string.export_failed_export)
             } else {
                 uris.add(result.first)
@@ -48,7 +49,7 @@ class FileShare(context: Context) {
             }
         }
         return Pair(Intent().apply {
-            type = contentType
+            type = contentType ?: CONTENT_TYPE_ANY
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             if (usfSafWrite) {
                 addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)

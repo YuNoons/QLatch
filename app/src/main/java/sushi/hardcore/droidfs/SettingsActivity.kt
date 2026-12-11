@@ -156,6 +156,11 @@ class SettingsActivity : BaseActivity() {
                 startActivity(Intent(requireContext(), LogcatActivity::class.java))
                 true
             }
+
+            findPreference<Preference>("app_version")?.apply {
+                isSelectable = false
+                summary = getString(R.string.settings_version_summary, BuildConfig.VERSION_NAME)
+            }
         }
     }
 
