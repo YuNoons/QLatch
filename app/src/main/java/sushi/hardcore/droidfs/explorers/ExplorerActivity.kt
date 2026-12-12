@@ -3,6 +3,8 @@ package sushi.hardcore.droidfs.explorers
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -18,11 +20,17 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sushi.hardcore.droidfs.LoadingTask
 import sushi.hardcore.droidfs.MainActivity
 import sushi.hardcore.droidfs.R
 import sushi.hardcore.droidfs.SettingsActivity
+import sushi.hardcore.droidfs.VolumeDatabase
+import sushi.hardcore.droidfs.VolumeDeleter
+import sushi.hardcore.droidfs.databinding.DialogDecryptVolumeBinding
 import sushi.hardcore.droidfs.adapters.IconTextDialogAdapter
 import sushi.hardcore.droidfs.content_providers.TemporaryFileProvider
 import sushi.hardcore.droidfs.file_operations.OperationFile
@@ -41,6 +49,8 @@ class ExplorerActivity : BaseExplorerActivity() {
     private var usf_share = false
     private val proposeWipe by lazy { sharedPrefs.getBoolean("propose_wipe_imported_files", true) }
     private var currentItemAction = ItemsActions.NONE
+    private var decryptDestinationUri: Uri? = null
+    private var decryptDialogBinding: DialogDecryptVolumeBinding? = null
     private val itemsToProcess = ArrayList<OperationFile>()
     private var actionBarController: ExplorerActionBarController? = null
     private var clipboardBanner: View? = null
@@ -122,11 +132,9 @@ class ExplorerActivity : BaseExplorerActivity() {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             } catch (_: SecurityException) {
             }
-            val exportName = volumeName.ifBlank { "QLatch_Volume" }
-            activityScope.launch {
-                val result = fileOperationService.exportEntireVolume(volumeId, exportName, uri)
-                onTaskResult(result, R.string.export_failed, R.string.success_export_volume)
-            }
+            decryptDestinationUri = uri
+            decryptDialogBinding?.textDestinationPath?.text =
+                PathUtils.getFullPathFromTreeUri(uri, this) ?: uri.path ?: uri.toString()
         }
     }
 
@@ -145,15 +153,101 @@ class ExplorerActivity : BaseExplorerActivity() {
 
     private fun confirmExportEntireVolume() {
         if (!usf_decrypt) return
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.decrypt_warning_title)
-            .setMessage(getString(R.string.decrypt_volume_warning_msg, volumeName.ifBlank { "QLatch" }))
-            .setPositiveButton(R.string.decrypt_continue) { _, _ ->
-                app.markExternalAppLaunched()
-                PathUtils.safePickDirectory(pickExportVolumeDirectory, this)
-            }
+        val binding = DialogDecryptVolumeBinding.inflate(layoutInflater)
+        decryptDialogBinding = binding
+        decryptDestinationUri = null
+        binding.editOutputFolderName.setText(volumeName.ifBlank { "QLatch_Volume" })
+        binding.textDestinationPath.text = getString(R.string.decrypt_no_destination)
+        binding.btnPickDestination.setOnClickListener {
+            app.markExternalAppLaunched()
+            PathUtils.safePickDirectory(pickExportVolumeDirectory, this)
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.decrypt_entire_volume)
+            .setView(binding.root)
+            .setPositiveButton(R.string.decrypt_continue, null)
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val folderName = binding.editOutputFolderName.text.toString().trim()
+                if (folderName.isEmpty() ||
+                    folderName == "." ||
+                    folderName == ".." ||
+                    folderName.contains('/') ||
+                    folderName.contains('\\')
+                ) {
+                    binding.inputLayoutOutputFolderName.error =
+                        getString(R.string.decrypt_invalid_folder_name)
+                    return@setOnClickListener
+                }
+                val destination = decryptDestinationUri
+                if (destination == null) {
+                    Toast.makeText(this, R.string.decrypt_no_destination_selected, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                binding.inputLayoutOutputFolderName.error = null
+                val deleteSource = binding.checkboxDeleteSourceVolume.isChecked
+                dialog.dismiss()
+                startDecryptVolume(folderName, destination, deleteSource)
+            }
+        }
+        dialog.setOnDismissListener { decryptDialogBinding = null }
+        dialog.show()
+    }
+
+    private fun startDecryptVolume(folderName: String, destination: Uri, deleteSource: Boolean) {
+        val sourceVolume = app.volumeManager.getVolumeData(volumeId)
+        if (sourceVolume == null) {
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val appContext = applicationContext
+        val volumeManager = app.volumeManager
+        val filesDirPath = filesDir.path
+        activityScope.launch {
+            val result = fileOperationService.exportEntireVolume(volumeId, folderName, destination)
+            if (result.state != sushi.hardcore.droidfs.file_operations.TaskResult.State.SUCCESS) {
+                onTaskResult(result, R.string.export_failed, R.string.success_export_volume)
+                if (deleteSource) {
+                    Toast.makeText(appContext, R.string.decrypt_source_kept, Toast.LENGTH_LONG).show()
+                }
+                return@launch
+            }
+
+            if (!deleteSource) {
+                Toast.makeText(appContext, R.string.success_export_volume, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+
+            // Deleting the source closes the volume. finishOnClose then destroys
+            // ExplorerActivity and cancels activityScope, so database cleanup must
+            // run in a NonCancellable block with application-scoped objects.
+            val deleted = withContext(NonCancellable + Dispatchers.IO) {
+                val deleter = VolumeDeleter(appContext, volumeManager)
+                val database = VolumeDatabase(appContext)
+                when (deleter.delete(sourceVolume, filesDirPath)) {
+                    is VolumeDeleter.DeleteResult.Success,
+                    is VolumeDeleter.DeleteResult.SuccessEmptyRootRemains -> {
+                        database.removeHash(sourceVolume)
+                        deleter.revokeSafPermissionIfUnused(sourceVolume, database)
+                        database.removeVolume(sourceVolume)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(
+                    appContext,
+                    if (deleted) R.string.decrypt_and_source_deleted else R.string.decrypt_source_kept,
+                    Toast.LENGTH_LONG,
+                ).show()
+                if (deleted && !isDestroyed) {
+                    finish()
+                }
+            }
+        }
     }
     private val pickImportDirectory = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { rootUri ->
         rootUri?.let {
@@ -284,7 +378,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             selectedCount = selected.size,
             hasSingleRegularFileSelected = singleFile,
             usfExportEnabled = usf_decrypt,
-            usfShareEnabled = usf_share,
+            usfShareEnabled = true,
         )
     }
 
@@ -388,7 +482,7 @@ class ExplorerActivity : BaseExplorerActivity() {
                     confirmExportEntireVolume()
                 }
             }
-            ExplorerActionRegistry.ACTION_SHARE -> shareSelectedFiles()
+            ExplorerActionRegistry.ACTION_SHARE -> requestShareSelected()
             ExplorerActionRegistry.ACTION_DELETE -> confirmDeleteSelected()
             ExplorerActionRegistry.ACTION_SORT -> openSortDialog()
             ExplorerActionRegistry.ACTION_QUICK_LOCK -> askLockVolume()
@@ -450,8 +544,42 @@ class ExplorerActivity : BaseExplorerActivity() {
         dialog.show()
     }
 
+    private fun requestShareSelected() {
+        if (explorerAdapter.selectedItems.isEmpty()) return
+        if (usf_share) {
+            shareSelectedFiles()
+            return
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (20 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        container.addView(TextView(this).apply {
+            text = getString(R.string.share_confirm_message)
+        })
+        val check = android.widget.CheckBox(this).apply {
+            text = getString(R.string.share_confirm_enable)
+            setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, 0)
+        }
+        container.addView(check)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.share_confirm_title)
+            .setView(container)
+            .setPositiveButton(R.string.share) { _, _ ->
+                if (check.isChecked) {
+                    usf_share = true
+                    sharedPrefs.edit().putBoolean("usf_share", true).apply()
+                    syncModularActionBar()
+                }
+                shareSelectedFiles()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun shareSelectedFiles() {
-        if (explorerAdapter.selectedItems.isEmpty() || !usf_share) return
+        if (explorerAdapter.selectedItems.isEmpty()) return
         val files = explorerAdapter.selectedItems.map { i ->
             explorerElements[i].let { Pair(it.fullPath, it.stat.size) }
         }
@@ -569,12 +697,10 @@ class ExplorerActivity : BaseExplorerActivity() {
                 confirmExportSelected()
             })
         }
-        if (usf_share) {
-            actions.add(R.string.share to {
-                explorerAdapter.selectOnly(position)
-                shareSelectedFiles()
-            })
-        }
+        actions.add(R.string.share to {
+            explorerAdapter.selectOnly(position)
+            requestShareSelected()
+        })
         actions.add(R.string.remove to {
             explorerAdapter.selectOnly(position)
             confirmDeleteSelected()
@@ -610,19 +736,40 @@ class ExplorerActivity : BaseExplorerActivity() {
             .show()
     }
 
+    private fun exportCurrentVolumeZip() {
+        val volume = app.volumeManager.getVolumeData(volumeId)
+        if (volume == null) {
+            Toast.makeText(this, R.string.volume_locked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.zip_export_open_title)
+            .setMessage(R.string.zip_export_open_msg)
+            .setPositiveButton(R.string.zip_export_continue) { _, _ ->
+                app.volumeManager.getVolumeId(volume)?.let { app.volumeManager.closeVolume(it) }
+                val launch = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    putExtra(MainActivity.EXTRA_EXPORT_ZIP_VOLUME_UUID, volume.uuid)
+                }
+                startActivity(launch)
+                finish()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.explorer, menu)
         val result = super.onCreateOptionsMenu(menu)
         if (currentItemAction != ItemsActions.NONE) {
             menu.findItem(R.id.validate).isVisible = true
+            menu.findItem(R.id.export_volume_zip)?.isVisible = false
             menu.findItem(R.id.lock).isVisible = false
             menu.findItem(R.id.close).isVisible = false
             supportActionBar?.setDisplayHomeAsUpEnabled(true)
         } else {
-            if (usf_share) {
-                menu.findItem(R.id.share).isVisible = false
-            }
             val anyItemSelected = explorerAdapter.selectedItems.isNotEmpty()
+            menu.findItem(R.id.export_volume_zip)?.isVisible = !anyItemSelected
             menu.findItem(R.id.select_all).isVisible = anyItemSelected
             menu.findItem(R.id.delete).isVisible = anyItemSelected
             menu.findItem(R.id.copy).isVisible = anyItemSelected
@@ -630,7 +777,7 @@ class ExplorerActivity : BaseExplorerActivity() {
             // Decrypting to plain storage is an unsafe feature: respect usf_decrypt
             menu.findItem(R.id.decrypt).isVisible = anyItemSelected && usf_decrypt
             menu.findItem(R.id.decrypt_volume)?.isVisible = !anyItemSelected && usf_decrypt
-            if (anyItemSelected && usf_share) {
+            if (anyItemSelected) {
                 var containsDir = false
                 for (i in explorerAdapter.selectedItems) {
                     if (explorerElements[i].isDirectory) {
@@ -638,9 +785,7 @@ class ExplorerActivity : BaseExplorerActivity() {
                         break
                     }
                 }
-                if (!containsDir) {
-                    menu.findItem(R.id.share).isVisible = true
-                }
+                menu.findItem(R.id.share).isVisible = !containsDir
             }
         }
         return result
@@ -674,7 +819,11 @@ class ExplorerActivity : BaseExplorerActivity() {
                 true
             }
             R.id.share -> {
-                shareSelectedFiles()
+                requestShareSelected()
+                true
+            }
+            R.id.export_volume_zip -> {
+                exportCurrentVolumeZip()
                 true
             }
             R.id.decrypt -> {

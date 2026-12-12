@@ -64,6 +64,9 @@ object VolumeZipImporter {
                         name.endsWith(".DS_Store") ||
                         name.endsWith("Thumbs.db")
                 }
+                if (usefulEntries.size > MAX_ENTRIES) {
+                    return@withContext Result(error = Error.INVALID_ZIP)
+                }
                 val configs = usefulEntries.filter { entry ->
                     !entry.isDirectory &&
                         entry.size > 0 &&
@@ -95,6 +98,9 @@ object VolumeZipImporter {
                 val requiredBytes = entries.sumOf { entry ->
                     if (entry.isDirectory) 0L else entry.size.coerceAtLeast(0L)
                 }
+                if (requiredBytes > MAX_TOTAL_UNPACKED_BYTES) {
+                    return@withContext Result(error = Error.NO_SPACE)
+                }
                 val freeBytes = runCatching { StatFs(parent.path).availableBytes }.getOrDefault(0L)
                 if (freeBytes in 1 until requiredBytes) {
                     return@withContext Result(error = Error.NO_SPACE)
@@ -107,6 +113,7 @@ object VolumeZipImporter {
                 val canonicalRoot = temp.canonicalPath
 
                 var extractedConfig = false
+                var actualExtractedBytes = 0L
                 for (entry in usefulEntries) {
                     val relative = if (prefix.isEmpty()) {
                         entry.name
@@ -133,7 +140,18 @@ object VolumeZipImporter {
                         outFile.parentFile?.mkdirs()
                         it.getInputStream(entry).use { entryInput ->
                             outFile.outputStream().use { entryOutput ->
-                                entryInput.copyTo(entryOutput)
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val read = entryInput.read(buffer)
+                                    if (read <= 0) break
+                                    entryOutput.write(buffer, 0, read)
+                                    actualExtractedBytes += read
+                                    if (actualExtractedBytes > MAX_TOTAL_UNPACKED_BYTES ||
+                                        (freeBytes > 0 && actualExtractedBytes > freeBytes)
+                                    ) {
+                                        return@withContext Result(error = Error.NO_SPACE)
+                                    }
+                                }
                             }
                         }
                         if (isConfigName(outFile.name) && outFile.length() > 0) {
@@ -169,6 +187,9 @@ object VolumeZipImporter {
             ?: return Result(error = Error.OPEN_FAILED)
         return input.use { importZip(context, it, targetDir, displayName) }
     }
+
+    private const val MAX_ENTRIES = 100_000
+    private const val MAX_TOTAL_UNPACKED_BYTES = 32L * 1024 * 1024 * 1024
 
     private fun isConfigName(name: String): Boolean {
         return name == GocryptfsVolume.CONFIG_FILE_NAME ||

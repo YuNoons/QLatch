@@ -43,6 +43,10 @@ class VolumeManager(private val context: Context): Observable<VolumeManager.Obse
         return volumes[id]?.volume
     }
 
+    fun getVolumeData(volumeId: Int): VolumeData? {
+        return volumesData.entries.firstOrNull { it.value == volumeId }?.key
+    }
+
     fun getVolumeResources(volumeId: Int): VolumeResources? {
         return volumes[volumeId]
     }

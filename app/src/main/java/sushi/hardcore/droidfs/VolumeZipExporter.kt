@@ -2,6 +2,8 @@ package sushi.hardcore.droidfs
 
 import android.content.Context
 import android.net.Uri
+import android.os.StatFs
+import androidx.documentfile.provider.DocumentFile
 import sushi.hardcore.droidfs.util.ZipUtils
 import java.io.File
 import java.io.FileOutputStream
@@ -14,6 +16,7 @@ object VolumeZipExporter {
         CREATE_FAILED,
         WRITE_FAILED,
         NOT_A_VOLUME,
+        NO_SPACE,
         VERIFY_FAILED,
     }
 
@@ -53,7 +56,17 @@ object VolumeZipExporter {
         filesDir: String,
         destination: File,
     ): Result {
-        destination.parentFile?.mkdirs()
+        val parent = destination.parentFile ?: return Result(Error.CREATE_FAILED)
+        if (!parent.exists() && !parent.mkdirs()) {
+            return Result(Error.CREATE_FAILED)
+        }
+        val estimated = estimateSize(context, volume, filesDir)
+        if (estimated > 0) {
+            val available = runCatching { StatFs(parent.path).availableBytes }.getOrDefault(0L)
+            if (available > 0 && available < (estimated * 11) / 10) {
+                return Result(Error.NO_SPACE)
+            }
+        }
         var succeeded = false
         try {
             FileOutputStream(destination).use { output ->
@@ -73,6 +86,31 @@ object VolumeZipExporter {
             if (!succeeded) {
                 runCatching { destination.delete() }
             }
+        }
+    }
+
+    private fun estimateSize(context: Context, volume: VolumeData, filesDir: String): Long {
+        val rawPath = volume.getFullPath(filesDir)
+        return if (rawPath.startsWith("content://", ignoreCase = true)) {
+            val root = DocumentFile.fromTreeUri(context, Uri.parse(rawPath)) ?: return 0L
+            fun sizeOf(document: DocumentFile): Long {
+                return if (document.isDirectory) {
+                    document.listFiles().sumOf { child -> sizeOf(child) }
+                } else {
+                    document.length()
+                }
+            }
+            sizeOf(root)
+        } else {
+            val root = File(rawPath)
+            fun sizeOf(file: File): Long {
+                return if (file.isDirectory) {
+                    file.listFiles()?.sumOf { child -> sizeOf(child) } ?: 0L
+                } else {
+                    file.length()
+                }
+            }
+            sizeOf(root)
         }
     }
 

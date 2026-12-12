@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
@@ -58,6 +59,7 @@ class VolumeAdapter(
         fun onSelectionChanged(size: Int)
         fun onVolumeItemClick(volume: VolumeData, position: Int)
         fun onVolumeItemLongClick()
+        fun onVolumeMenuClick(volume: VolumeData, position: Int, anchor: View)
     }
 
     override fun getItems(): List<VolumeData> = volumes
@@ -105,9 +107,11 @@ class VolumeAdapter(
         private val textInfo: TextView = itemView.findViewById(R.id.text_info)
         private val iconUnlocked: ImageView = itemView.findViewById(R.id.icon_unlocked)
         private val iconFingerprint: ImageView = itemView.findViewById(R.id.icon_fingerprint)
+        private val buttonMenu: ImageButton = itemView.findViewById(R.id.btn_volume_menu)
 
         fun bind(position: Int) {
             val volume = volumes[position]
+            buttonMenu.isVisible = allowSelection
             val isOpen = volumeManager.isOpen(volume)
             val isSelected = selectedItems.contains(position)
 
@@ -155,6 +159,12 @@ class VolumeAdapter(
                 cardVolume.strokeColor = ColorUtils.setAlphaComponent(accent, 32)
             }
 
+            buttonMenu.setOnClickListener { anchor ->
+                val position = bindingAdapterPosition
+                if (position != RecyclerView.NO_POSITION) {
+                    listener.onVolumeMenuClick(volumes[position], position, anchor)
+                }
+            }
             setSelectable(cardVolume, layoutPosition)
         }
     }

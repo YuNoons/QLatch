@@ -124,7 +124,7 @@ object ExplorerActionRegistry {
             id = ACTION_SHARE,
             titleRes = R.string.share,
             iconRes = R.drawable.icon_share,
-            defaultEnabled = false,
+            defaultEnabled = true,
             requiresSelection = true,
         ),
         ExplorerActionSpec(

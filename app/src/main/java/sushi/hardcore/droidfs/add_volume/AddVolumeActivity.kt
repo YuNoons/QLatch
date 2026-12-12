@@ -17,8 +17,9 @@ import sushi.hardcore.droidfs.databinding.ActivityAddVolumeBinding
 import sushi.hardcore.droidfs.explorers.ExplorerRouter
 import sushi.hardcore.droidfs.file_operations.FileOperationService
 import sushi.hardcore.droidfs.file_operations.TaskResult
+import sushi.hardcore.droidfs.VolumeZipExporter
+import sushi.hardcore.droidfs.ZipCacheCleaner
 import sushi.hardcore.droidfs.util.PathUtils
-import sushi.hardcore.droidfs.util.ZipUtils
 import java.io.File
 
 class AddVolumeActivity : BaseActivity() {
@@ -501,42 +502,47 @@ class AddVolumeActivity : BaseActivity() {
             .setTitle(R.string.send_volume_title)
             .setMessage(getString(R.string.send_volume_msg, volume.shortName))
             .setPositiveButton(R.string.send_volume_zip) { _, _ ->
+                val app = application as VolumeManagerApp
+                app.volumeManager.getVolumeId(volume)?.let { app.volumeManager.closeVolume(it) }
+                val exportDir = ZipCacheCleaner.exportDir(this)
+                val zipFile = File(exportDir, "${volume.shortName}_${System.currentTimeMillis()}.zip")
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val sharedDir = File(cacheDir, "shared_volumes")
-                    sharedDir.mkdirs()
-                    val zipFile = File(sharedDir, "${volume.shortName}.zip")
-                    val ok = ZipUtils.zipDirectory(
-                        File(volume.getFullPath(filesDir.path)),
-                        zipFile
+                    val result = VolumeZipExporter.exportToFile(
+                        this@AddVolumeActivity,
+                        volume,
+                        filesDir.path,
+                        zipFile,
                     )
                     withContext(Dispatchers.Main) {
-                        if (ok) {
-                            val uri = try {
-                                androidx.core.content.FileProvider.getUriForFile(
-                                    this@AddVolumeActivity,
-                                    "$packageName.file_provider",
-                                    zipFile
-                                )
-                            } catch (e: Exception) {
-                                null
-                            }
-                            if (uri == null) {
-                                Toast.makeText(this@AddVolumeActivity, R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
-                            } else {
-                                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "application/zip"
-                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                                    putExtra(android.content.Intent.EXTRA_SUBJECT, "${volume.shortName}.zip")
-                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                try {
-                                    startActivity(android.content.Intent.createChooser(shareIntent, getString(R.string.share_chooser)))
-                                } catch (e: Exception) {
-                                    Toast.makeText(this@AddVolumeActivity, R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        } else {
+                        if (!result.isSuccess) {
+                            runCatching { zipFile.delete() }
                             Toast.makeText(this@AddVolumeActivity, R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
+                            startExplorerWithVolume(volume, volumeId)
+                            return@withContext
+                        }
+                        val uri = runCatching {
+                            androidx.core.content.FileProvider.getUriForFile(
+                                this@AddVolumeActivity,
+                                "$packageName.file_provider",
+                                zipFile,
+                            )
+                        }.getOrNull()
+                        if (uri == null) {
+                            runCatching { zipFile.delete() }
+                            Toast.makeText(this@AddVolumeActivity, R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
+                        } else {
+                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "application/zip"
+                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                putExtra(android.content.Intent.EXTRA_SUBJECT, zipFile.name)
+                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try {
+                                startActivity(android.content.Intent.createChooser(shareIntent, getString(R.string.share_chooser)))
+                            } catch (_: Exception) {
+                                runCatching { zipFile.delete() }
+                                Toast.makeText(this@AddVolumeActivity, R.string.send_volume_zip_failed, Toast.LENGTH_SHORT).show()
+                            }
                         }
                         startExplorerWithVolume(volume, volumeId)
                     }

@@ -3,6 +3,7 @@ package sushi.hardcore.droidfs.add_volume
 import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.RadioButton
+import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +16,7 @@ import sushi.hardcore.droidfs.VolumeDatabase
 import sushi.hardcore.droidfs.VolumeZipImporter
 import sushi.hardcore.droidfs.util.Compat
 import sushi.hardcore.droidfs.util.PathUtils
+import sushi.hardcore.droidfs.widgets.EditTextDialog
 import java.io.File
 
 class ImportZipFragment : PickTargetFragment() {
@@ -138,12 +140,34 @@ class ImportZipFragment : PickTargetFragment() {
     }
 
     private fun startImport() {
+        if (zipUri == null) {
+            showWarning(getString(R.string.zip_import_pick_first))
+            return
+        }
+        val suggested = sanitizeVolumeName(zipName.substringBeforeLast('.'))
+        EditTextDialog(requireActivity(), R.string.zip_import_name_title)
+            .setSelectedText(suggested)
+            .onSubmit { entered ->
+                startImportWithName(entered.trim())
+            }
+            .show()
+    }
+
+    private fun startImportWithName(baseNameInput: String) {
         val uri = zipUri ?: run {
             showWarning(getString(R.string.zip_import_pick_first))
             return
         }
-        val baseName = zipName.substringBeforeLast('.').ifBlank { "volume" }
-            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        if (baseNameInput.isEmpty() ||
+            baseNameInput == "." ||
+            baseNameInput == ".." ||
+            baseNameInput.contains('/') ||
+            baseNameInput.contains('\\')
+        ) {
+            Toast.makeText(requireContext(), R.string.invalid_volume_name, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val baseName = sanitizeVolumeName(baseNameInput)
         val target = if (useHidden) {
             var candidate = File(VolumeData.getHiddenVolumeFullPath(filesDir, baseName))
             var suffix = 2
@@ -206,6 +230,12 @@ class ImportZipFragment : PickTargetFragment() {
                 (activity as? AddVolumeActivity)?.openVolume(volume, true)
             }
         }
+    }
+
+    private fun sanitizeVolumeName(name: String): String {
+        return name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .trim()
+            .ifBlank { "volume" }
     }
 
     private fun showImportError(error: VolumeZipImporter.Error?) {

@@ -98,6 +98,17 @@
                 android:contentDescription="@string/password_hash_saved"
                 android:src="@drawable/icon_fingerprint"
                 android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btn_volume_menu"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/volume_actions"
+                android:padding="8dp"
+                android:src="@drawable/icon_more_vert"
+                app:tint="?attr/textColorSecondary" />
         </LinearLayout>
 
     </LinearLayout>

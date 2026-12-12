@@ -40,6 +40,11 @@
         android:title="@string/decrypt_entire_volume"/>
 
     <item
+        android:id="@+id/export_volume_zip"
+        app:showAsAction="never"
+        android:title="@string/export_zip"/>
+
+    <item
         android:id="@+id/share"
         app:showAsAction="ifRoom"
         android:visible="false"

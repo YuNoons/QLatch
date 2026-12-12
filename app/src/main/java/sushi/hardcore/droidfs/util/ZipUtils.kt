@@ -120,9 +120,12 @@ object ZipUtils {
                             walk(child, entryName)
                         } else {
                             zip.putNextEntry(ZipEntry(entryName))
-                            context.contentResolver.openInputStream(child.uri)?.use { input ->
-                                copyStream(input, zip)
-                            } ?: return@forEach
+                            val input = context.contentResolver.openInputStream(child.uri)
+                            if (input == null) {
+                                zip.closeEntry()
+                                return@forEach
+                            }
+                            input.use { stream -> copyStream(stream, zip) }
                             zip.closeEntry()
                             fileCount++
                             totalBytes += child.length()

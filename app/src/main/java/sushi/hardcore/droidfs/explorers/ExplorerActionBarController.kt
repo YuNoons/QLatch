@@ -75,7 +75,6 @@ class ExplorerActionBarController(
             val isActionEnabled = when {
                 (spec.id == ExplorerActionRegistry.ACTION_EXPORT ||
                     spec.id == ExplorerActionRegistry.ACTION_EXPORT_VOLUME) && !usfExportEnabled -> false
-                spec.id == ExplorerActionRegistry.ACTION_SHARE && !usfShareEnabled -> false
                 spec.requiresSingleFile -> hasSingleRegularFileSelected
                 spec.requiresSelection -> selectedCount > 0
                 else -> true

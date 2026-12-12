@@ -970,13 +970,13 @@ class FileOperationService : Service() {
 
     /**
      * Decrypts and exports the entire root (`/`) of an open volume into a new plain subdirectory
-     * `<volumeShortName>_decrypted` inside [dstTreeUri]. If a directory with that name already
+     * `<outputFolderName>` inside [dstTreeUri]. If a directory with that name already
      * exists, a numeric suffix is appended. On cancellation the partially exported directory
      * is deleted so no half-decrypted plaintext output is left behind.
      */
     suspend fun exportEntireVolume(
         volumeId: Int,
-        volumeShortName: String,
+        outputFolderName: String,
         dstTreeUri: Uri,
     ): TaskResult<out String?> {
         val exportRootDoc = ObjRef<DocumentFile?>(null)
@@ -985,8 +985,8 @@ class FileOperationService : Service() {
             exportRootDoc.value?.delete()
         }) { taskId, encryptedVolume ->
             val parentDoc = DocumentFile.fromTreeUri(this@FileOperationService, dstTreeUri)
-                ?: return@volumeTask volumeShortName
-            val baseName = "${volumeShortName}_decrypted"
+                ?: return@volumeTask outputFolderName
+            val baseName = outputFolderName.ifBlank { "QLatch_Volume" }
             var exportFolderName = baseName
             var rootExportDoc = parentDoc.createDirectory(exportFolderName)
             var suffix = 2

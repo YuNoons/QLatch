@@ -23,7 +23,7 @@ object ZipCacheCleaner {
     }
 
     fun clear(context: Context) {
-        for (name in listOf(EXPORT_DIR, IMPORT_DIR)) {
+        for (name in listOf(EXPORT_DIR, IMPORT_DIR, "shared_volumes")) {
             runCatching { File(context.cacheDir, name).deleteRecursively() }
         }
     }

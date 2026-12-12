@@ -129,6 +129,14 @@
             android:icon="@drawable/icon_num_pad"
             app:widgetLayout="@layout/preference_widget_material_switch"/>
 
+        <SwitchPreferenceCompat
+            android:title="@string/protect_volume_delete"
+            android:summary="@string/protect_volume_delete_summary"
+            android:key="protect_volume_delete"
+            android:defaultValue="true"
+            android:icon="@drawable/icon_lock"
+            app:widgetLayout="@layout/preference_widget_material_switch"/>
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/updates_category">
