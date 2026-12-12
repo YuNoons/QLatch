@@ -16,6 +16,8 @@ enum class Action {
     SELECT_FILE,
     /** Create a new hidden volume inside the app's private storage. */
     HIDDEN_VOLUME,
+    /** Import an encrypted volume from a ZIP archive. */
+    IMPORT_ZIP,
     ;
 
     fun getStringResId() = when (this) {
@@ -23,6 +25,7 @@ enum class Action {
         SELECT_FOLDER -> R.string.action_select_folder
         SELECT_FILE -> R.string.action_select_file
         HIDDEN_VOLUME -> R.string.action_hidden_volume
+        IMPORT_ZIP -> R.string.action_import_zip
     }
 
     companion object {

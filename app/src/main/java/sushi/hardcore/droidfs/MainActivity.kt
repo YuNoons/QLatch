@@ -9,6 +9,7 @@ import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import androidx.core.content.FileProvider
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +71,17 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
             finish()
         }
     }
+    private var pendingZipVolume: VolumeData? = null
+    private val createZipDocument = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        val volume = pendingZipVolume
+        pendingZipVolume = null
+        if (uri != null && volume != null) {
+            exportZipToUri(volume, uri)
+        }
+    }
+
     private var selectedVolumePosition: Int? = null
     private var changePassword = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         selectedVolumePosition?.let { unselect(it) }
@@ -202,6 +214,12 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
                 R.string.action_hidden_volume,
                 R.string.action_hidden_volume_desc,
                 R.drawable.icon_hidden,
+            ),
+            AddVolumeMenuAdapter.MenuAction(
+                Action.IMPORT_ZIP,
+                R.string.action_import_zip,
+                R.string.action_import_zip_desc,
+                R.drawable.icon_file_unknown,
             ),
         )
         val adapter = AddVolumeMenuAdapter(this, items)
@@ -369,89 +387,161 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         }
     }
 
-    private fun deleteHiddenVolumeAsync(
+    private fun deleteVolumeFromDisk(
         volumes: List<VolumeData>,
         index: Int,
         nextApplyToAll: Boolean?,
     ) {
         val volume = volumes[index]
         val wasDefault = volume.name == volumeOpener.defaultVolumeName
-        volumeManager.getVolumeId(volume)?.let { volumeManager.closeVolume(it) }
-        val dir = File(volume.getFullPath(filesDir.path))
-        object : LoadingTask<Boolean>(this, R.string.file_op_delete_msg) {
-            override suspend fun doTask(): Boolean {
-                return PathUtils.recursiveRemoveDirectory(dir)
+        val deleter = VolumeDeleter(this, volumeManager)
+        object : LoadingTask<VolumeDeleter.DeleteResult>(this, R.string.file_op_delete_msg) {
+            override suspend fun doTask(): VolumeDeleter.DeleteResult {
+                return deleter.delete(volume, filesDir.path)
             }
-        }.startTask(lifecycleScope) { deleted ->
-            if (!deleted) {
-                Log.w("MainActivity", "Incomplete deletion of hidden volume: ${volume.name}")
-                Toast.makeText(
-                    this,
-                    R.string.volume_content_delete_incomplete,
-                    Toast.LENGTH_LONG
-                ).show()
+        }.startTask(lifecycleScope) { result ->
+            when (result) {
+                is VolumeDeleter.DeleteResult.Success,
+                is VolumeDeleter.DeleteResult.SuccessEmptyRootRemains -> {
+                    volumeDatabase.removeHash(volume)
+                    deleter.revokeSafPermissionIfUnused(volume, volumeDatabase)
+                    volumeDatabase.removeVolume(volume)
+                    if (wasDefault) {
+                        unsetDefaultVolume()
+                    }
+                    if (result is VolumeDeleter.DeleteResult.SuccessEmptyRootRemains) {
+                        Toast.makeText(this, R.string.delete_empty_root_remains, Toast.LENGTH_LONG).show()
+                    }
+                    removeVolumes(volumes, index + 1, nextApplyToAll)
+                }
+                else -> showDeleteFailure(volumes, index, nextApplyToAll, result)
             }
-            // Remove the list entry after the deletion attempt, even if some
-            // files could not be deleted, so the warning is actionable.
-            volumeDatabase.removeVolume(volume)
-            if (wasDefault) {
-                unsetDefaultVolume()
-            }
-            removeVolumes(volumes, index + 1, nextApplyToAll)
         }
     }
 
-    private fun removeVolumes(volumes: List<VolumeData>, i: Int = 0, doDeleteVolumeContent: Boolean? = null) {
-        if (i < volumes.size) {
-            if (volumes[i].isHidden) {
-                if (doDeleteVolumeContent == null) {
-                    val dialogBinding = DialogDeleteVolumeBinding.inflate(layoutInflater)
-                    dialogBinding.textContent.text = getString(R.string.delete_hidden_volume_question, volumes[i].name)
-                    // show checkbox only if there is at least one other hidden volume
-                    for (j in (i + 1 until volumes.size)) {
-                        if (volumes[j].isHidden) {
-                            dialogBinding.checkboxApplyToAll.visibility = View.VISIBLE
-                            break
-                        }
-                    }
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.warning)
-                        .setView(dialogBinding.root)
-                        .setPositiveButton(R.string.forget_only) { _, _ ->
-                            removeVolume(volumes[i])
-                            removeVolumes(volumes, i + 1, if (dialogBinding.checkboxApplyToAll.isChecked) false else null)
-                        }
-                        .setNegativeButton(R.string.delete_volume) { _, _ ->
-                            deleteHiddenVolumeAsync(
-                                volumes,
-                                i,
-                                if (dialogBinding.checkboxApplyToAll.isChecked) true else null,
-                            )
-                        }
-                        .setOnCancelListener {
-                            volumeAdapter.refresh()
-                            invalidateOptionsMenu()
-                            updateSecurityStatusCard()
-                        }
-                        .show()
-                } else {
-                    if (doDeleteVolumeContent) {
-                        deleteHiddenVolumeAsync(volumes, i, doDeleteVolumeContent)
-                    } else {
-                        removeVolume(volumes[i])
-                        removeVolumes(volumes, i + 1, doDeleteVolumeContent)
-                    }
-                }
-            } else {
-                removeVolume(volumes[i])
-                removeVolumes(volumes, i + 1, doDeleteVolumeContent)
+    private fun showDeleteFailure(
+        volumes: List<VolumeData>,
+        index: Int,
+        nextApplyToAll: Boolean?,
+        result: VolumeDeleter.DeleteResult,
+    ) {
+        val volume = volumes[index]
+        val message = when (result) {
+            is VolumeDeleter.DeleteResult.NoWritePermission ->
+                getString(R.string.delete_no_write_permission)
+            is VolumeDeleter.DeleteResult.PartialFailure ->
+                getString(R.string.delete_partial_failure, result.remaining)
+            is VolumeDeleter.DeleteResult.Error ->
+                result.message?.let { getString(R.string.delete_error, it) }
+                    ?: getString(R.string.delete_error, volume.shortName)
+            else -> getString(R.string.delete_error, volume.shortName)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.delete_failed_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.delete_retry) { _, _ ->
+                deleteVolumeFromDisk(volumes, index, nextApplyToAll)
             }
-        } else {
+            .setNeutralButton(R.string.delete_remove_from_list) { _, _ ->
+                removeVolume(volume)
+                removeVolumes(volumes, index + 1, nextApplyToAll)
+            }
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                volumeAdapter.refresh()
+                invalidateOptionsMenu()
+                updateEmptyState()
+                updateSecurityStatusCard()
+            }
+            .show()
+    }
+
+    private fun removeVolumes(volumes: List<VolumeData>, i: Int = 0, doDeleteVolumeContent: Boolean? = null) {
+        if (i >= volumes.size) {
             volumeAdapter.refresh()
             invalidateOptionsMenu()
             updateEmptyState()
             updateSecurityStatusCard()
+            return
         }
+
+        val volume = volumes[i]
+        if (volume.isHidden && doDeleteVolumeContent == false) {
+            // A hidden volume must not be turned into unreachable data in the app's
+            // private storage: only full deletion is a valid action for it.
+            deleteVolumeFromDisk(volumes, i, true)
+            return
+        }
+        if (doDeleteVolumeContent != null) {
+            if (doDeleteVolumeContent) {
+                deleteVolumeFromDisk(volumes, i, doDeleteVolumeContent)
+            } else {
+                removeVolume(volume)
+                removeVolumes(volumes, i + 1, doDeleteVolumeContent)
+            }
+            return
+        }
+
+        val dialogBinding = DialogDeleteVolumeBinding.inflate(layoutInflater)
+        val canApplyToAll = i + 1 < volumes.size
+        dialogBinding.checkboxApplyToAll.visibility = if (canApplyToAll) View.VISIBLE else View.GONE
+        if (volume.isHidden) {
+            dialogBinding.textContent.text =
+                getString(R.string.delete_hidden_volume_question, volume.name)
+            dialogBinding.radioGroupDeleteMode.visibility = View.GONE
+            dialogBinding.textDeleteWarning.visibility = View.VISIBLE
+            dialogBinding.textDeleteWarning.text = getString(R.string.delete_hidden_warning)
+        } else {
+            dialogBinding.textContent.text =
+                getString(R.string.delete_volume_question, volume.shortName)
+            dialogBinding.radioGroupDeleteMode.visibility = View.VISIBLE
+            dialogBinding.radioGroupDeleteMode.check(R.id.radio_remove_list_only)
+            dialogBinding.textDeleteWarning.visibility = View.GONE
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.warning)
+            .setView(dialogBinding.root)
+            .setPositiveButton(R.string.remove, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        fun isPhysicalDelete(): Boolean {
+            return volume.isHidden || dialogBinding.radioDeleteFromDisk.isChecked
+        }
+
+        fun updateDialog() {
+            val delete = isPhysicalDelete()
+            dialogBinding.textDeleteWarning.visibility =
+                if (delete) View.VISIBLE else View.GONE
+            dialogBinding.textDeleteWarning.text =
+                if (volume.isHidden) getString(R.string.delete_hidden_warning)
+                else getString(R.string.delete_from_disk_warning)
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setText(
+                if (delete) R.string.delete_permanently else R.string.remove
+            )
+        }
+
+        dialogBinding.radioGroupDeleteMode.setOnCheckedChangeListener { _, _ -> updateDialog() }
+        dialog.setOnShowListener {
+            updateDialog()
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                val deleteFromDisk = isPhysicalDelete()
+                val applyToAll = dialogBinding.checkboxApplyToAll.isChecked
+                dialog.dismiss()
+                if (deleteFromDisk) {
+                    deleteVolumeFromDisk(volumes, i, if (applyToAll) true else null)
+                } else {
+                    removeVolume(volume)
+                    removeVolumes(volumes, i + 1, if (applyToAll) false else null)
+                }
+            }
+        }
+        dialog.setOnCancelListener {
+            volumeAdapter.refresh()
+            invalidateOptionsMenu()
+            updateSecurityStatusCard()
+        }
+        dialog.show()
     }
 
     private fun unsetDefaultVolume() {
@@ -520,6 +610,11 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
             R.id.remove_default_open -> {
                 unsetDefaultVolume()
                 unselect(volumeAdapter.selectedItems.first())
+                true
+            }
+            R.id.export_zip -> {
+                val position = volumeAdapter.selectedItems.elementAt(0)
+                showZipExportOptions(volumeAdapter.volumes[position])
                 true
             }
             R.id.copy -> {
@@ -599,6 +694,7 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
             isSelecting &&
                 !volumeAdapter.selectedItems.any { i -> volumeAdapter.volumes[i].encryptedHash == null }
         val onlyOneSelected = volumeAdapter.selectedItems.size == 1
+        menu.findItem(R.id.export_zip)?.isVisible = onlyOneSelected && normalMode
         val onlyOneAndWriteable =
             onlyOneSelected &&
                 volumeAdapter.volumes[volumeAdapter.selectedItems.first()].canWrite(filesDir.path)
@@ -729,13 +825,167 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
         handleExternalVolumeIntent(intent)
     }
 
+    private fun showZipExportOptions(volume: VolumeData) {
+        val options = arrayOf(
+            getString(R.string.zip_export_save),
+            getString(R.string.zip_export_share),
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.export_zip)
+            .setItems(options) { _, which ->
+                closeVolumeForZip(volume)
+                if (which == 0) {
+                    pendingZipVolume = volume
+                    createZipDocument.launch(zipFileName(volume))
+                } else {
+                    exportZipAndShare(volume)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun closeVolumeForZip(volume: VolumeData) {
+        volumeManager.getVolumeId(volume)?.let { volumeManager.closeVolume(it) }
+    }
+
+    private fun zipFileName(volume: VolumeData): String {
+        val safe = volume.shortName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifBlank { "volume" }
+        return "$safe.zip"
+    }
+
+    private fun exportZipToUri(volume: VolumeData, uri: Uri) {
+        val app = application as VolumeManagerApp
+        app.isExporting = true
+        object : LoadingTask<VolumeZipExporter.Result>(this, R.string.zip_exporting) {
+            override suspend fun doTask(): VolumeZipExporter.Result {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: return VolumeZipExporter.Result(VolumeZipExporter.Error.CREATE_FAILED)
+                val result = output.use {
+                    VolumeZipExporter.exportToStream(this@MainActivity, volume, filesDir.path, it)
+                }
+                if (result.isSuccess) {
+                    val verified = VolumeZipExporter.verifyOutputUri(this@MainActivity, uri)
+                    if (verified?.hasVolumeConfig != true) {
+                        return VolumeZipExporter.Result(VolumeZipExporter.Error.VERIFY_FAILED)
+                    }
+                }
+                return result
+            }
+        }.startTask(
+            lifecycleScope,
+            onDone = { result ->
+                if (result.isSuccess) {
+                    Toast.makeText(this, R.string.zip_export_success, Toast.LENGTH_SHORT).show()
+                } else {
+                    showZipExportError(result.error)
+                }
+            },
+            onFinally = { app.isExporting = false },
+        )
+    }
+
+    private fun exportZipAndShare(volume: VolumeData) {
+        val app = application as VolumeManagerApp
+        val exportDir = ZipCacheCleaner.exportDir(this)
+        val zipFile = File(exportDir, "${zipFileName(volume).removeSuffix(".zip")}_${System.currentTimeMillis()}.zip")
+        val tempZip = File(exportDir, zipFile.name + ".tmp")
+        app.isExporting = true
+        object : LoadingTask<VolumeZipExporter.Result>(this, R.string.zip_exporting) {
+            override suspend fun doTask(): VolumeZipExporter.Result {
+                return VolumeZipExporter.exportToFile(this@MainActivity, volume, filesDir.path, tempZip)
+            }
+        }.startTask(
+            lifecycleScope,
+            onDone = { result ->
+                if (!result.isSuccess) {
+                    runCatching { tempZip.delete() }
+                    showZipExportError(result.error)
+                    return@startTask
+                }
+                if (!tempZip.renameTo(zipFile)) {
+                    runCatching { tempZip.delete() }
+                    showZipExportError(VolumeZipExporter.Error.WRITE_FAILED)
+                    return@startTask
+                }
+                val contentUri = runCatching {
+                    FileProvider.getUriForFile(
+                        this,
+                        "$packageName.file_provider",
+                        zipFile,
+                    )
+                }.getOrNull()
+                if (contentUri == null) {
+                    runCatching { zipFile.delete() }
+                    Toast.makeText(this, R.string.zip_share_failed, Toast.LENGTH_LONG).show()
+                    return@startTask
+                }
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, contentUri)
+                    putExtra(Intent.EXTRA_SUBJECT, zipFile.name)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.zip_export_share)))
+                }.onFailure {
+                    runCatching { zipFile.delete() }
+                    Toast.makeText(this, R.string.zip_share_failed, Toast.LENGTH_LONG).show()
+                }
+            },
+            onFinally = { app.isExporting = false },
+        )
+    }
+
+    private fun showZipExportError(error: VolumeZipExporter.Error?) {
+        val message = when (error) {
+            VolumeZipExporter.Error.NOT_A_VOLUME -> R.string.zip_export_not_volume
+            VolumeZipExporter.Error.VERIFY_FAILED -> R.string.zip_export_verify_failed
+            else -> R.string.zip_export_failed
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.error)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    @Suppress("DEPRECATION")
     private fun handleExternalVolumeIntent(incomingIntent: Intent?): Boolean {
-        if (incomingIntent?.action != Intent.ACTION_VIEW) return false
-        val dataUri = incomingIntent.data ?: return false
+        if (incomingIntent == null) return false
+        val action = incomingIntent.action
+        if (action != Intent.ACTION_VIEW &&
+            action != Intent.ACTION_SEND &&
+            action != Intent.ACTION_SEND_MULTIPLE
+        ) {
+            return false
+        }
+        val uri = if (action == Intent.ACTION_VIEW) {
+            incomingIntent.data
+        } else {
+            incomingIntent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                ?: incomingIntent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.firstOrNull()
+        } ?: return false
+
+        val displayName = PathUtils.getFilenameFromURI(this, uri)?.lowercase().orEmpty()
+        val isZip = displayName.endsWith(".zip") ||
+            incomingIntent.type.equals("application/zip", ignoreCase = true)
+        if (isZip) {
+            incomingIntent.action = Intent.ACTION_MAIN
+            addVolume.launch(
+                Intent(this, AddVolumeActivity::class.java).apply {
+                    putExtra(AddVolumeActivity.EXTRA_ACTION, Action.IMPORT_ZIP.name)
+                    putExtra(AddVolumeActivity.EXTRA_ZIP_URI, uri.toString())
+                }
+            )
+            return true
+        }
+        if (action != Intent.ACTION_VIEW) return false
         // Consume the action so configuration changes don't re-trigger it endlessly
         incomingIntent.action = Intent.ACTION_MAIN
 
-        val resolved = VolumeIntentResolver.resolve(this, dataUri, volumeDatabase)
+        val resolved = VolumeIntentResolver.resolve(this, uri, volumeDatabase)
         if (resolved == null) {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.open_volume_failed)
@@ -788,6 +1038,7 @@ class MainActivity : BaseActivity(), VolumeAdapter.Listener {
 
     override fun onResume() {
         super.onResume()
+        ZipCacheCleaner.cleanup(this)
         UpdateManager.installPendingIfAllowed(this)
         if (!explorerRouter.pickMode && !explorerRouter.dropMode &&
             !sharedPrefs.getBoolean("applicationFirstOpening", true)

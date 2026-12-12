@@ -182,6 +182,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
             override fun onAllVolumesClosed() {
                 stopKeepAliveService()
                 stopService(closingServiceIntent)
+                ZipCacheCleaner.clear(this@VolumeManagerApp)
             }
         })
     }
@@ -189,6 +190,7 @@ class VolumeManagerApp : Application(), DefaultLifecycleObserver {
     override fun onCreate() {
         super<Application>.onCreate()
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        ZipCacheCleaner.cleanup(this)
         AndroidUtils.LiveBooleanPreference.init(this, usfBackgroundDelegate, usfKeepOpenDelegate, lockOnScreenLockDelegate)
         ContextCompat.registerReceiver(
             this,

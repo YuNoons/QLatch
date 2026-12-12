@@ -52,6 +52,7 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
             <!-- Open volume directly by tapping gocryptfs.conf, cryfs.config, or *.qlatch in a file manager.
+            <data android:pathPattern=".*\\.zip" />
                  Only path-restricted VIEW intents are claimed: a generic mime filter (e.g.
                  application/octet-stream) would make QLatch appear for every binary file. -->
             <intent-filter android:label="@string/open_volume_intent_label">

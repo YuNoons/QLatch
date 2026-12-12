@@ -15,6 +15,7 @@ class ClosingService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         (application as VolumeManagerApp).volumeManager.closeAll()
+        ZipCacheCleaner.clear(applicationContext)
         stopSelf()
     }
 }

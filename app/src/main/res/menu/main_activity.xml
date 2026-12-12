@@ -64,6 +64,12 @@
         android:title="@string/remove_default_open"/>
 
     <item
+        android:id="@+id/export_zip"
+        app:showAsAction="never"
+        android:visible="false"
+        android:title="@string/export_zip"/>
+
+    <item
         android:id="@+id/copy"
         app:showAsAction="never"
         android:visible="false"/>

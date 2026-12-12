@@ -26,6 +26,7 @@ class AddVolumeActivity : BaseActivity() {
     companion object {
         const val RESULT_USER_BACK = 10
         const val EXTRA_ACTION = "action"
+        const val EXTRA_ZIP_URI = "zip_uri"
     }
 
     private lateinit var binding: ActivityAddVolumeBinding
@@ -86,6 +87,7 @@ class AddVolumeActivity : BaseActivity() {
             Action.SELECT_FOLDER -> SelectFolderFragment.newInstance(theme)
             Action.SELECT_FILE -> SelectFileFragment.newInstance(theme)
             Action.HIDDEN_VOLUME -> HiddenVolumeFragment.newInstance(theme)
+            Action.IMPORT_ZIP -> ImportZipFragment.newInstance(theme)
         }
     }
 

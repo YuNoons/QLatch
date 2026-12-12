@@ -12,6 +12,36 @@
         android:layout_height="wrap_content"
         android:textSize="@dimen/dialog_text_size"/>
 
+    <RadioGroup
+        android:id="@+id/radio_group_delete_mode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp">
+
+        <RadioButton
+            android:id="@+id/radio_remove_list_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="@string/delete_remove_list_only"/>
+
+        <RadioButton
+            android:id="@+id/radio_delete_from_disk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/delete_from_disk"/>
+
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/text_delete_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/delete_from_disk_warning"
+        android:textColor="?attr/colorError"
+        android:visibility="gone"/>
+
     <CheckBox
         android:id="@+id/checkbox_apply_to_all"
         android:layout_width="wrap_content"
